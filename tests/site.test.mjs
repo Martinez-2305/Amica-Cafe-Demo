@@ -126,5 +126,5 @@ test('every menu item in the data appears on the built menu page with its price'
         assert.ok(html.includes(`id="${item.id}"`), item.id);
         for (const p of item.variants ? item.variants.map((v) => v.price) : [item.price]) assert.ok(block.includes(`£${p.toFixed(2)}`), `${item.id} £${p}`);
       }
-  assert.equal(count, 54); // hand-counted from the PDF
+  assert.equal(count, 66); // 54 hand-counted from the PDF + 12 drinks supplied by the client
 });

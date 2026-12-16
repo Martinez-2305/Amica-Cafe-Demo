@@ -399,10 +399,6 @@ const menuPage = layout({
         <p>Please do not rely on dish names or photographs to judge whether something is suitable for you.</p>
       </div>
       <div>
-        <h3>Coffee, tea and cold drinks</h3>
-        <p>${F(menu.pending.hotDrinks)}</p>
-      </div>
-      <div>
         <h3>Serving times</h3>
         <p>${F(menu.pending.servingTimes)}</p>
       </div>
@@ -696,7 +692,6 @@ const visitPage = layout({
       <dl class="facts">
         ${contactRow('Telephone', biz.contact.phone, (v) => `tel:${v.replace(/\s+/g, '')}`)}
         ${contactRow('Email', biz.contact.email, (v) => `mailto:${v}`)}
-        ${contactRow('Instagram', biz.contact.instagram, (v) => v, `${name} on Instagram`)}
         ${contactRow('Facebook', biz.contact.facebook, (v) => v, `${name} on Facebook`)}
       </dl>
     </div>
