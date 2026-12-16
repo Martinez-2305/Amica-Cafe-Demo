@@ -136,10 +136,10 @@
           "label": "Group size",
           "question": "How many group-meeting guests can be accommodated?",
           "format": "Integer/text",
-          "value": null,
-          "status": "pending",
+          "value": "Up to 45 guests",
+          "status": "confirmed",
           "placeholder": "[Maximum group size]",
-          "source": null,
+          "source": "Client answers (Anna and Anita), 16 Dec 2026: 45-guest limit applies to all events",
           "required": true
         },
         {

@@ -46,7 +46,6 @@ Only questions that are still open are listed; everything already answered is on
 
 | Field key | Question | Expected format | Your answer |
 | --- | --- | --- | --- |
-| `groups.capacity` | How many group-meeting guests can be accommodated? | Integer/text | |
 | `groups.times` | Which meeting times are suitable? | Text | |
 | `groups.minimumSpend` | Is there a table fee or minimum spend? | Text | |
 | `groups.recurring` | Are recurring meetups possible and on what basis? | Text | |
