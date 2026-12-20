@@ -3,9 +3,11 @@
 
 export const GATHERING_TYPES = {
   birthday: 'Birthday',
+  'childrens-party': 'Children’s birthday party',
   christening: 'Christening',
   communion: 'First Holy Communion',
   family: 'Family gathering',
+  business: 'Business meeting',
   networking: 'Networking meeting',
   community: 'Community meetup',
   other: 'Other',

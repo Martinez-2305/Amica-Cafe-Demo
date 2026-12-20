@@ -23,28 +23,43 @@
       "question": "How would you describe the café in one sentence?"
     },
     "ownerName": {
-      "value": "Anna and Anita",
+      "value": "Anna Bajda and Anita Kaminsa",
       "status": "confirmed",
       "placeholder": "[Owner's name]",
-      "source": "Google reviews and local press; confirmed as correct by the site owner, 16 Nov 2026",
+      "source": "Northampton Chronicle & Echo article supplied by the site owner, 20 Dec 2026",
       "required": false,
       "question": "What is the owner's name as it should appear on the site?"
     },
     "ownerBio": {
-      "value": null,
-      "status": "pending",
+      "value": "Amica Café is run by Anna Bajda and Anita Kaminsa, two friends and mums who had always dreamed of opening their own café. They were both due to go back to work after maternity leave when the unit on Latchet Lane became available, so they decided it was their chance, and opened in November 2025. Anita is a professional pastry chef who has spent years creating desserts and artistic celebration cakes, while Anna has worked in hospitality for most of her life. Together they have made a warm, welcoming place for good coffee, food and desserts, and they serve everything the way they would want to receive it themselves.",
+      "status": "confirmed",
       "placeholder": "[Owners’ introduction to be added]",
-      "source": null,
+      "source": "Northampton Chronicle & Echo article supplied by the site owner, 20 Dec 2026; approved by the owners, 20 Dec 2026",
       "required": false,
       "question": "A short introduction from Anna and Anita (3–5 sentences)."
     },
     "ownerPhoto": {
-      "value": null,
-      "status": "pending",
+      "value": "owners",
+      "status": "confirmed",
       "placeholder": "Owners’ photograph to be added",
-      "source": null,
+      "source": "images/amica-owners.jpeg supplied by the site owner, 20 Dec 2026",
       "required": false,
       "question": "Please supply a photograph of Anna and Anita that you are happy to publish."
+    },
+    "ownerQuote": {
+      "value": "We believe Northampton needs places that are built with heart, where people feel comfortable, welcomed and looked after. That is why Amica was created.",
+      "attribution": "Anna Bajda, co-owner",
+      "status": "confirmed",
+      "placeholder": "[Short quote from the owners]",
+      "source": "Northampton Chronicle & Echo article supplied by the site owner, 20 Dec 2026 (quoted word for word); approved by the owners, 20 Dec 2026",
+      "required": false
+    },
+    "legalName": {
+      "value": "AMICA CAFE LTD",
+      "status": "confirmed",
+      "placeholder": "[Legal business name]",
+      "source": "Companies House listing, confirmed by the client 20 Dec 2026",
+      "required": true
     }
   },
   "location": {
@@ -192,14 +207,6 @@
       "source": "Google reviews and local press; confirmed as correct by the site owner, 16 Nov 2026",
       "required": false,
       "question": "Where can customers park?"
-    },
-    "publicTransport": {
-      "value": null,
-      "status": "pending",
-      "placeholder": "[Nearest bus stops or stations]",
-      "source": null,
-      "required": false,
-      "question": "Which bus stops or stations are nearest?"
     }
   },
   "facilities": [
@@ -216,13 +223,6 @@
       "available": true,
       "detail": "step-free access through the main building (one entrance has a few steps)",
       "source": "Client answers (Anna and Anita), 16 Dec 2026"
-    },
-    {
-      "key": "accessibleToilet",
-      "label": "Accessible toilet",
-      "available": null,
-      "detail": null,
-      "source": null
     },
     {
       "key": "customerToilets",

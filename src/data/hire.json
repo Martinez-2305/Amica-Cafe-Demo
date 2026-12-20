@@ -20,11 +20,12 @@
           "label": "Standing events",
           "question": "Are standing events possible, and for how many?",
           "format": "Integer or null; may be 'not offered'",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Whether standing events are offered, and for how many]",
-          "source": null,
-          "required": false
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": false,
+          "onEnquiry": true
         },
         {
           "key": "celebrations.spaceArrangement",
@@ -64,66 +65,72 @@
           "label": "Duration",
           "question": "Typical duration and any limits?",
           "format": "Text",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Typical duration and any limits]",
-          "source": null,
-          "required": false
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": false,
+          "onEnquiry": true
         },
         {
           "key": "celebrations.setupCleanup",
           "label": "Setting up and clearing",
           "question": "What setup and clearing time is included?",
           "format": "Text",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Setup and clearing time included]",
-          "source": null,
-          "required": false
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": false,
+          "onEnquiry": true
         },
         {
           "key": "celebrations.hireFee",
           "label": "Hire fee",
           "question": "Is there a hire fee and what does it cover?",
           "format": "Amount/text, currency GBP",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Hire fee, if any, and what it covers]",
-          "source": null,
-          "required": true
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": true,
+          "onEnquiry": true
         },
         {
           "key": "celebrations.minimumSpend",
           "label": "Minimum spend",
           "question": "Is there a minimum food/drink spend?",
           "format": "Amount/text",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Minimum food and drink spend, if any]",
-          "source": null,
-          "required": true
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": true,
+          "onEnquiry": true
         },
         {
           "key": "celebrations.deposit",
           "label": "Deposit",
           "question": "Is a deposit required and how is it applied?",
           "format": "Text",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Deposit requirement and how it is applied]",
-          "source": null,
-          "required": true
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": true,
+          "onEnquiry": true
         },
         {
           "key": "celebrations.cancellation",
           "label": "Cancellation",
           "question": "What are the cancellation and refund terms?",
           "format": "Text",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Cancellation and refund terms]",
-          "source": null,
-          "required": true
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": true,
+          "onEnquiry": true
         }
       ]
     },
@@ -147,44 +154,48 @@
           "label": "Suitable times",
           "question": "Which meeting times are suitable?",
           "format": "Text",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Days and times that suit group meetings]",
-          "source": null,
-          "required": true
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": true,
+          "onEnquiry": true
         },
         {
           "key": "groups.minimumSpend",
           "label": "Table fee or minimum spend",
           "question": "Is there a table fee or minimum spend?",
           "format": "Text",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Table fee or minimum spend, if any]",
-          "source": null,
-          "required": true
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": true,
+          "onEnquiry": true
         },
         {
           "key": "groups.recurring",
           "label": "Recurring meetups",
           "question": "Are recurring meetups possible and on what basis?",
           "format": "Text",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Whether regular meetups are possible, and on what basis]",
-          "source": null,
-          "required": false
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": false,
+          "onEnquiry": true
         },
         {
           "key": "groups.arrangement",
           "label": "Table arrangement",
           "question": "How are tables allocated while the café is open?",
           "format": "Text",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[How tables are set aside while the café is open]",
-          "source": null,
-          "required": false
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": false,
+          "onEnquiry": true
         }
       ]
     },
@@ -197,33 +208,36 @@
           "label": "Food and drink available",
           "question": "What food and drink can be provided?",
           "format": "Text/list",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Food and drink that can be provided for gatherings]",
-          "source": null,
-          "required": true
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": true,
+          "onEnquiry": true
         },
         {
           "key": "catering.externalFood",
           "label": "Bringing a cake or other food",
           "question": "Can guests bring cakes or other food?",
           "format": "Text",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Whether guests may bring a cake or other food]",
-          "source": null,
-          "required": true
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": true,
+          "onEnquiry": true
         },
         {
           "key": "catering.alcohol",
           "label": "Alcohol",
           "question": "What is the venue's alcohol policy?",
           "format": "Text; do not infer licensing",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Alcohol policy]",
-          "source": null,
-          "required": true
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": true,
+          "onEnquiry": true
         },
         {
           "key": "catering.dietaryContact",
@@ -247,22 +261,24 @@
           "label": "Decorations",
           "question": "Which decorations are permitted?",
           "format": "Text",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Which decorations are permitted]",
-          "source": null,
-          "required": false
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": false,
+          "onEnquiry": true
         },
         {
           "key": "venue.equipment",
           "label": "Screen, Wi-Fi and equipment",
           "question": "Is any screen, Wi-Fi or presentation equipment provided?",
           "format": "Confirmed list",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Any screen, Wi-Fi or presentation equipment provided]",
-          "source": null,
-          "required": false
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": false,
+          "onEnquiry": true
         },
         {
           "key": "venue.access",
@@ -297,11 +313,12 @@
           "label": "Response time",
           "question": "Is there an agreed response timeframe?",
           "format": "Text, optional",
-          "value": null,
-          "status": "pending",
+          "value": "Discussed with the team when you enquire.",
+          "status": "confirmed",
           "placeholder": "[Expected response time, if agreed]",
-          "source": null,
-          "required": false
+          "source": "Client answers (Anna and Anita), 20 Dec 2026: all specific venue-hire details are given on enquiry",
+          "required": false,
+          "onEnquiry": true
         }
       ]
     },
@@ -314,10 +331,14 @@
           "label": "Venue and event photographs",
           "question": "Which venue/event images are available for use?",
           "format": "Asset IDs",
-          "value": null,
-          "status": "pending",
+          "value": [
+            "inside",
+            "party-setup",
+            "celebration-table"
+          ],
+          "status": "confirmed",
           "placeholder": "Venue and event photographs to be added",
-          "source": null,
+          "source": "Video and photos supplied by the site owner, Dec 2026",
           "required": false
         }
       ]

@@ -15,8 +15,9 @@ for (const img of assets.images) {
   const src = path.join(root, img.original);
   const meta = await sharp(src).metadata();
   for (const w of img.widths) {
-    if (w > meta.width) throw new Error(`${img.id}: ${w}px exceeds original width ${meta.width}px`);
-    const base = sharp(src).rotate().resize({ width: w });
+    const fullWidth = img.extract ? img.extract.width : meta.width;
+    if (w > fullWidth) throw new Error(`${img.id}: ${w}px exceeds original width ${fullWidth}px`);
+    const base = (img.extract ? sharp(src).rotate().extract(img.extract) : sharp(src).rotate()).resize({ width: w });
     await base.clone().webp({ quality: 78 }).toFile(path.join(outDir, `${img.id}-${w}.webp`));
     await base.clone().jpeg({ quality: 80, mozjpeg: true }).toFile(path.join(outDir, `${img.id}-${w}.jpg`));
   }

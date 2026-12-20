@@ -197,6 +197,41 @@
       "alt": "The café laid out for a celebration: one long table set for guests with yellow and white flowers, a dessert table and yellow balloons",
       "crop": "Wide landscape. Used as a full-width background, focal point centre.",
       "menuLink": null
+    },
+    {
+      "id": "owners",
+      "original": "images/amica-owners.jpeg",
+      "width": 946,
+      "height": 1182,
+      "extract": {
+        "left": 0,
+        "top": 600,
+        "width": 946,
+        "height": 1182
+      },
+      "widths": [
+        480,
+        800,
+        946
+      ],
+      "role": "Home – Meet the owners",
+      "alt": "Anna and Anita, the owners of Amica Café, sitting either side of Father Christmas beside a Christmas tree in the café",
+      "crop": "Original is 946×2048 (very tall). Cropped to 4:5 around the three people, from above the Christmas tree lights to just below their feet. Christmas photo: consider a year-round one later.",
+      "menuLink": null
+    },
+    {
+      "id": "inside-poster",
+      "original": "images/amica-vid-poster.jpg",
+      "width": 720,
+      "height": 1280,
+      "widths": [
+        480,
+        720
+      ],
+      "role": "Cover image for the inside-the-café video",
+      "alt": "The café seating area with tables, armchairs and a Christmas tree by the windows",
+      "crop": "Still taken at 0:18 of images/Amica-vid.mp4 (derived file, not supplied separately).",
+      "menuLink": null
     }
   ],
   "hero": {
@@ -206,5 +241,19 @@
     "video": null,
     "videoPoster": null,
     "notes": "Full-width hero background. To use a different photo: add it to images/, add an entry under \"images\" (widths up to the original width, ideally 1920px or more), run npm run images, and set \"image\" to its id. To use a video: put an .mp4 (muted, ideally under 6 MB, 10-20 seconds) in src/media/, set \"type\" to \"video\", \"video\" to the file name and \"videoPoster\" to an image id shown while it loads. The current photo is a 1080px stand-in and will look soft on large screens."
-  }
+  },
+  "videos": [
+    {
+      "id": "inside",
+      "original": "images/Amica-vid.mp4",
+      "file": "amica-inside.mp4",
+      "poster": "inside-poster",
+      "width": 720,
+      "height": 1280,
+      "duration": "0:59",
+      "label": "A walk through Amica Café: the shopfront, the seating area, the coffee bar and the Christmas decorations",
+      "notes": "Portrait 720×1280, 13 MB, played muted. Christmas-themed – replace or keep after the festive period. Plays from 0:11 (the lit sign) so it opens inside, skipping the shopfront.",
+      "start": 11
+    }
+  ]
 }

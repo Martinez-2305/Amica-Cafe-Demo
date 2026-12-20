@@ -25,10 +25,8 @@ if (business.hours.opening.some((d) => d.status === 'pending')) {
 L.push('', '## 3. Facilities (Yes / No / details)', '', '| Field key | Facility | Yes or No | Details |', '| --- | --- | --- | --- |');
 for (const f of business.facilities.filter((f) => f.available === null)) L.push(`| \`facilities.${f.key}\` | ${f.label} | | |`);
 L.push('', '## 4. Menu', '', head,
-  row('menu.clientApprovedCurrent', `Is the supplied menu PDF (${menu.source.file}) the latest version, with current prices?`, 'Yes / No'),
-  row('menu.currency', 'Prices are printed without a £ sign. Please confirm all prices are in pounds.', 'Yes / No'),
   row('menu.softDrinks', 'Do you sell juices or soft drinks (one photo shows orange juice)? If so, which, and at what price?', 'List'),
-  row('menu.serviceCharge', 'Is there any service charge or other note that should appear with the menu?', 'Text'));
+  row('menu.otherNotes', 'Anything else that should appear with the menu?', 'Text'));
 L.push('', '## 5. Private hire and groups');
 for (const s of hire.sections) {
   const open = s.fields.filter((f) => f.status === 'pending');

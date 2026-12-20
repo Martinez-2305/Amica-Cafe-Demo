@@ -24,6 +24,18 @@ const F = (field) => renderField(field, config.mode);
 const name = biz.identity.name.value;
 const hireField = Object.fromEntries(hire.sections.flatMap((s) => s.fields.map((f) => [f.key, f])));
 const img = Object.fromEntries(assets.images.map((i) => [i.id, i]));
+const directionsOk = biz.location.directionsUrl.status === 'confirmed';
+
+// Line icons used across pages (stroke-drawn, coloured by the surrounding text).
+const ICONS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5s-7-6-7-11.5a7 7 0 0 1 14 0c0 5.5-7 11.5-7 11.5z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.75"/><path d="M12 7.25V12l3.25 2"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><path d="M4 10.5h16M8.5 10.5V19M15.5 10.5V19M2.5 7v12M2.5 14.5h3.5v4.5M21.5 7v12M21.5 14.5H18v4.5"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M3.5 16.5v-4l2-5.5h13l2 5.5v4z"/><path d="M3.5 12.5h17"/><circle cx="7.5" cy="16.5" r="1.75"/><circle cx="16.5" cy="16.5" r="1.75"/><path d="M5.5 18.25V20M18.5 18.25V20"/></symbol>
+  <symbol id="i-cake" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M5 20.5v-7a1.5 1.5 0 0 1 1.5-1.5h11a1.5 1.5 0 0 1 1.5 1.5v7"/><path d="M5 15.5c1.4 1 2.8 1 4.2 0s2.8-1 4.2 0 2.8 1 4.2 0"/><path d="M12 12V8.5"/><path d="M12 4.5c1 1.2 1 2.3 0 3-1-.7-1-1.8 0-3z"/></symbol>
+  <symbol id="d-cup" viewBox="0 0 64 64"><path d="M12 26h32v12a14 14 0 0 1-14 14h-4a14 14 0 0 1-14-14z"/><path d="M44 30h4a6 6 0 0 1 0 12h-4"/><path d="M8 58h44"/><path d="M22 18c-3-3 3-6 0-9M30 18c-3-3 3-6 0-9M38 18c-3-3 3-6 0-9"/></symbol>
+  <symbol id="d-crepe" viewBox="0 0 64 64"><path d="M8 46 32 12l24 34z"/><path d="M8 46c8 6 40 6 48 0"/><path d="M22 34c4 2 16 2 20 0M18 40c6 3 22 3 28 0"/><circle cx="32" cy="24" r="2"/></symbol>
+</svg>`;
 
 function picture(id, { sizes, eager = false, alt } = {}) {
   const a = img[id];
@@ -33,6 +45,21 @@ function picture(id, { sizes, eager = false, alt } = {}) {
     <source type="image/webp" srcset="${set('webp')}" sizes="${sizes}">
     <img src="/img/${id}-${largest}.jpg" srcset="${set('jpg')}" sizes="${sizes}" width="${a.width}" height="${a.height}" alt="${esc(alt ?? a.alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'}>
   </picture>`;
+}
+
+// Muted, looping video that plays only while on screen (site.js) and never for reduced-motion visitors.
+function inlineVideo(id, { caption = true } = {}) {
+  const v = assets.videos.find((x) => x.id === id);
+  const p = img[v.poster];
+  return `<figure class="inline-video">
+      <div class="inline-video__frame">
+        <video data-inview-video${v.start ? ` data-start="${v.start}"` : ""} muted playsinline preload="none" poster="/img/${p.id}-${p.widths[p.widths.length - 1]}.jpg" width="${v.width}" height="${v.height}" aria-label="${esc(v.label)}">
+          <source src="/media/${esc(v.file)}" type="video/mp4">
+        </video>
+        <button class="inline-video__toggle" type="button" data-video-toggle hidden>Play video</button>
+      </div>
+      ${caption ? `<figcaption>Inside the café · ${esc(v.duration)}</figcaption>` : ''}
+    </figure>`;
 }
 
 const NAV = [
@@ -60,17 +87,19 @@ ${demo ? '<meta name="robots" content="noindex, nofollow">' : (here.endsWith('/'
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
+${ICONS}
 <a class="skip-link" href="#main">Skip to main content</a>
 ${demo ? '<div class="demo-notice" role="note"><p>Website preview. Some details are awaiting confirmation.</p></div>' : ''}
 <header class="site-header">
   <div class="container site-header__inner">
-    <a class="site-logo" href="/"${current('/', here)}><img src="/img/logo-dark.png" width="480" height="386" alt="${esc(name)} – home"></a>
-    <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle__bars" aria-hidden="true"></span>Browse</button>
+    <a class="site-logo" href="/"${current('/', here)}><img src="/img/logo-light.png" width="480" height="386" alt="${esc(name)} – home"></a>
+    ${directionsOk ? `<a class="site-header__cta" href="${esc(biz.location.directionsUrl.value)}" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Get Directions</a>` : ''}
+    <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle__bars" aria-hidden="true"></span><span class="nav-toggle__label">Menu</span></button>
     <nav class="site-nav" id="site-nav" aria-label="Main">
       <ul>
         <li><a href="/"${current('/', here)}>Home</a></li>
         ${NAV.map((n) => `<li><a href="${n.href}"${current(n.href, here)}>${esc(n.label)}</a></li>`).join('\n        ')}
-        ${biz.location.directionsUrl.status === 'confirmed' ? `<li class="site-nav__cta"><a class="btn" href="${esc(biz.location.directionsUrl.value)}" rel="noopener">Get Directions</a></li>` : ''}
+        ${directionsOk ? `<li class="site-nav__panel-only"><a href="${esc(biz.location.directionsUrl.value)}" rel="noopener">Get directions</a></li>` : ''}
       </ul>
     </nav>
   </div>
@@ -139,45 +168,48 @@ const hoursSummary = hoursPending
   : `<ul class="hours-summary">${hourGroups.map((g) => `<li><span>${g.from === g.to ? g.from.slice(0, 3) : `${g.from.slice(0, 3)} – ${g.to.slice(0, 3)}`}</span> <span>${g.html}</span></li>`).join('')}</ul>`;
 
 // The Google "G" marks where each review was posted (attribution only).
-const GOOGLE_G = '<svg class="review__g" viewBox="0 0 48 48" width="22" height="22" role="img" aria-label="Posted on Google"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+const GOOGLE_G = '<svg class="rcard__g" viewBox="0 0 48 48" width="18" height="18" role="img" aria-label="Posted on Google"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 
 /* Google reviews: real, quoted excerpts. Hidden on a live build until the client approves them. */
 const showReviews = biz.google && (demo || reviews.clientApproved);
 const asOf = biz.google ? new Date(biz.google.retrieved).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const ratingLine = biz.google ? `Rated ${biz.google.rating} out of 5 from ${biz.google.reviewCount} Google reviews (as of ${asOf}).` : '';
+const stars = (n) => `<span class="stars" role="img" aria-label="${n} out of 5 stars">${'★'.repeat(n)}<span class="stars__off">${'★'.repeat(5 - n)}</span></span>`;
 const reviewsSection = (placement, heading) => !showReviews ? '' : `
-<section class="section" aria-labelledby="reviews-h">
+<section class="reviews-band" aria-labelledby="reviews-h">
   <div class="container">
-    <div class="section-head">
-      <p class="eyebrow">Google reviews</p>
-      <h2 id="reviews-h">${heading}</h2>
-      <p class="rating-badge"><span class="stars" style="--rating:${biz.google.rating}" role="img" aria-label="${biz.google.rating} out of 5 stars"></span> <strong>${biz.google.rating}</strong> <span>from ${biz.google.reviewCount} Google reviews · as of ${asOf}</span></p>
-    </div>
-    <ul class="reviews">
-      ${reviews.reviews.filter((r) => r.placement === placement).map((r) => `<li><article class="review" data-review>
-        <header class="review__head">
-          <span class="review__avatar" aria-hidden="true">${esc(r.name.charAt(0))}</span>
-          <span class="review__who"><strong>${esc(r.name)}</strong><span>Google review</span></span>
-          ${GOOGLE_G}
-        </header>
-        <p class="review__stars" role="img" aria-label="${r.rating} out of 5 stars">${'★'.repeat(r.rating)}<span>${'★'.repeat(5 - r.rating)}</span></p>
-        <p class="review__text">${esc(r.text)}</p>
-        <button class="review__more" type="button" aria-expanded="false" hidden>Read more</button>
+    <p class="eyebrow">Google reviews</p>
+    <h2 id="reviews-h">${heading}</h2>
+    <p class="reviews-band__score"><b>${biz.google.rating}</b><span class="stars" aria-hidden="true">★★★★★</span><span>${biz.google.reviewCount} Google reviews · as of ${asOf}</span></p>
+    <ul class="rcards">
+      ${reviews.reviews.filter((r) => r.placement === placement).map((r) => `<li><article class="rcard" data-review>
+        <span class="rcard__avatar" aria-hidden="true">${esc(r.name.charAt(0))}</span>
+        ${stars(r.rating)}
+        <p class="rcard__text">${esc(r.text)}</p>
+        <button class="rcard__more" type="button" aria-expanded="false" hidden>Read more</button>
+        <p class="rcard__who"><strong>${esc(r.name)}</strong> · Google review ${GOOGLE_G}</p>
       </article></li>`).join('')}
     </ul>
-    <p style="margin-top:var(--s5)"><a class="arrow-link" href="${esc(biz.google.profileUrl)}" rel="noopener">Read all ${biz.google.reviewCount} reviews on Google</a></p>
+    <a class="reviews-band__link" href="${esc(biz.google.profileUrl)}" rel="noopener">Read all ${biz.google.reviewCount} reviews on Google →</a>
   </div>
 </section>`;
 
-const essentials = (h = 'h2') => `<div class="essentials">
-  <div><${h}>Where</${h}><p>${F(biz.location.address)}</p><p><a class="arrow-link" href="/visit/">Plan your visit</a></p></div>
-  <div><${h}>Opening hours</${h}>${hoursSummary}<p><a class="arrow-link" href="/visit/#hours">Full hours</a></p></div>
-  <div><${h}>Tables</${h}><p>${F(biz.policies.walkIns)}</p><p><a class="arrow-link" href="/private-hire/">Planning a gathering?</a></p></div>
+const visitCard = (icon, title, body, link) => `<article class="visit-card">
+    <span class="visit-card__icon"><svg class="icon" aria-hidden="true"><use href="#i-${icon}"/></svg></span>
+    <h3>${title}</h3>
+    ${body}
+    ${link}
+  </article>`;
+const essentials = () => `<div class="visit-cards">
+  ${visitCard('pin', 'Where', `<p>${F(biz.location.address)}</p>`, directionsOk ? `<a href="${esc(biz.location.directionsUrl.value)}" rel="noopener">Get directions</a>` : '<a href="/visit/">Plan your visit</a>')}
+  ${visitCard('clock', 'Opening hours', hoursSummary, '<a href="/visit/#hours">Full hours</a>')}
+  ${visitCard('table', 'Tables', `<p>${F(biz.policies.walkIns)}</p>`, '<a href="/private-hire/">Planning a gathering?</a>')}
 </div>`;
 
-const factList = (fields) => `<dl class="facts">
+const factList = (all) => { const fields = all.filter((f) => !f.onEnquiry); const rest = all.length - fields.length; return `<dl class="facts">
   ${fields.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${F(f)}</dd></div>`).join('\n  ')}
-</dl>`;
+${rest ? `<div><dt>Everything else</dt><dd>Discussed with the team when you enquire.</dd></div>` : ''}
+</dl>`; };
 
 const section = (id) => hire.sections.find((s) => s.id === id);
 
@@ -189,25 +221,41 @@ const useVideo = heroVideoFile && fs.existsSync(heroVideoFile);
 if (heroCfg.type === 'video' && !useVideo) console.log('  ! hero video not found in src/media/ – using the image instead');
 const heroSet = (ext) => heroImg.widths.map((w) => `/img/${heroImg.id}-${w}.${ext} ${w}w`).join(', ');
 const heroLargest = heroImg.widths[heroImg.widths.length - 1];
-const heroSection = `<section class="hero-full">
-  <div class="hero-full__media">
-    ${useVideo
-      ? `<video data-hero-video muted loop playsinline preload="metadata" poster="/img/${heroImg.id}-${heroLargest}.jpg" style="object-position:${esc(heroCfg.position)}" aria-hidden="true" tabindex="-1"><source src="/media/${esc(heroCfg.video)}" type="video/mp4"></video>`
-      : `<picture>
-      <source type="image/webp" srcset="${heroSet('webp')}" sizes="100vw">
-      <img src="/img/${heroImg.id}-${heroLargest}.jpg" srcset="${heroSet('jpg')}" sizes="100vw" width="${heroImg.width}" height="${heroImg.height}" alt="${esc(heroImg.alt)}" fetchpriority="high" style="object-position:${esc(heroCfg.position)}">
-    </picture>`}
-  </div>
-  <div class="container hero-full__content">
-    <p class="eyebrow">Est. ${F(biz.identity.established)} · ${F(biz.location.area)}</p>
-    <h1>Breakfast, lunch and crepes made fresh at ${esc(name)}</h1>
-    <p class="lead">Cooked breakfasts, toasties, bagels and salads, with sweet and savoury crepes, milkshakes and Belgian hot chocolate to follow.</p>
-    <div class="btn-row">
-      <a class="btn btn--light" href="/menu/">View Menu</a>
-      <a class="btn btn--outline-light" href="/visit/">Plan Your Visit</a>
+// The hero photo (or video) sits behind the headline panel only; the row below shows a round
+// food photo with the walk-in note and, when reviews may be shown, the rating and one quote.
+const heroQuote = reviews.reviews.find((r) => r.heroQuote);
+const plate = img['crepe-berries'];
+const heroSection = `<section class="hero-b">
+  <div class="container">
+    <div class="hero-b__panel">
+      ${useVideo
+        ? `<video class="hero-b__bg" data-hero-video muted loop playsinline preload="metadata" poster="/img/${heroImg.id}-${heroLargest}.jpg" style="object-position:${esc(heroCfg.position)}" aria-hidden="true" tabindex="-1"><source src="/media/${esc(heroCfg.video)}" type="video/mp4"></video>`
+        : `<picture>
+        <source type="image/webp" srcset="${heroSet('webp')}" sizes="(min-width: 75rem) 75rem, 100vw">
+        <img class="hero-b__bg" src="/img/${heroImg.id}-${heroLargest}.jpg" srcset="${heroSet('jpg')}" sizes="(min-width: 75rem) 75rem, 100vw" width="${heroImg.width}" height="${heroImg.height}" alt="" fetchpriority="high" style="object-position:${esc(heroCfg.position)}">
+      </picture>`}
+      <svg class="hero-b__doodle hero-b__doodle--l" aria-hidden="true"><use href="#d-cup"/></svg>
+      <svg class="hero-b__doodle hero-b__doodle--r" aria-hidden="true"><use href="#d-crepe"/></svg>
+      <h1>Breakfast, Lunch &amp; Fresh Crepes Made With Love at ${esc(name)}</h1>
+      <p class="hero-b__lead">Two friends, one dream café. Anna and Anita serve breakfast, lunch, crepes and desserts${biz.location.area.status === 'confirmed' ? ` in ${esc(biz.location.area.value)}` : ''}, made the way they would want it themselves.</p>
+      <div class="hero-b__actions">
+        <a class="hero-b__cta" href="/menu/">See our menu</a>
+        <a class="hero-b__cta hero-b__cta--ghost" href="/private-hire/">Explore Private Hire</a>
+      </div>
+      ${useVideo ? '<button class="hero-b__toggle" type="button" data-hero-video-toggle hidden>Pause background video</button>' : ''}
     </div>
-    <p class="hero-full__walkin">${F(biz.policies.walkIns)}</p>
-    ${useVideo ? '<button class="hero-full__toggle" type="button" data-hero-video-toggle hidden>Pause background video</button>' : ''}
+    <div class="hero-b__row">
+      <p class="hero-b__left">Breakfast, lunch &amp; <em>fresh crepes</em> all day<small>${F(biz.policies.walkIns)}</small></p>
+      <div class="hero-b__plate"><picture>
+        <source type="image/webp" srcset="${plate.widths.map((w) => `/img/crepe-berries-${w}.webp ${w}w`).join(', ')}" sizes="(min-width: 56em) 26rem, 18rem">
+        <img src="/img/crepe-berries-800.jpg" srcset="${plate.widths.map((w) => `/img/crepe-berries-${w}.jpg ${w}w`).join(', ')}" sizes="(min-width: 56em) 26rem, 18rem" width="${plate.width}" height="${plate.height}" alt="${esc(plate.alt)}">
+      </picture></div>
+      <div class="hero-b__right">${showReviews && heroQuote ? `
+        <p class="hero-b__rating"><strong>${biz.google.rating}</strong>${stars(5)}<small>(${biz.google.reviewCount} Google reviews)</small></p>
+        <blockquote>“${esc(heroQuote.short)}”</blockquote>
+        <p class="hero-b__cite">${esc(heroQuote.name)} · Google review</p>` : ''}
+      </div>
+    </div>
   </div>
 </section>`;
 
@@ -216,7 +264,7 @@ const FOOD = [
   { id: 'avocado-toast-tea', label: 'Breakfast', href: '/menu/#breakfast', sizes: '(min-width: 56em) 55vw, (min-width: 30em) 50vw, 100vw' },
   { id: 'toasted-sandwich', label: 'Lunch', href: '/menu/#lunch', sizes: '(min-width: 56em) 40vw, (min-width: 30em) 50vw, 100vw' },
   { id: 'bagel-salmon', label: 'Bagels', href: '/menu/#bagels', sizes: '(min-width: 56em) 40vw, (min-width: 30em) 50vw, 100vw' },
-  { id: 'crepe-berries', label: 'Crepes', href: '/menu/#crepes', sizes: '(min-width: 56em) 55vw, (min-width: 30em) 50vw, 100vw' },
+  { id: 'crepe-cookies-white-chocolate', label: 'Crepes', href: '/menu/#crepes', sizes: '(min-width: 56em) 55vw, (min-width: 30em) 50vw, 100vw' },
 ];
 
 const home = layout({
@@ -226,10 +274,10 @@ const home = layout({
   body: `
 ${heroSection}
 
-<section class="section section--surface" aria-labelledby="essentials-h">
+<section class="visit-band" aria-labelledby="essentials-h">
   <div class="container">
     <h2 class="visually-hidden" id="essentials-h">Visiting essentials</h2>
-    ${essentials('h3')}
+    ${essentials()}
   </div>
 </section>
 
@@ -260,9 +308,9 @@ ${reviewsSection('home', 'What visitors say')}
       <p class="eyebrow">Meet the owners</p>
       <h2 id="owner-h">The people behind ${esc(name)}</h2>
       <div class="note">
-        <p class="note__label">A note from the café</p>
+        <p class="note__label">Our story</p>
         <p>${F(biz.identity.ownerBio)}</p>
-        <p class="note__sign">${F(biz.identity.ownerName)}</p>
+        ${biz.identity.ownerQuote?.status === 'confirmed' ? `<figure class="note__quote"><blockquote><p>“${esc(biz.identity.ownerQuote.value)}”</p></blockquote><figcaption>${esc(biz.identity.ownerQuote.attribution)}</figcaption></figure>` : `<p class="note__sign">${F(biz.identity.ownerName)}</p>`}
       </div>
     </div>
   </div>
@@ -277,38 +325,40 @@ ${reviewsSection('home', 'What visitors say')}
       <div class="options options--stacked">
         <div class="option">
           <h3>Celebrations</h3>
-          <p>Birthdays, christenings, First Holy Communions and family gatherings.</p>
+          <p>Birthdays, children’s birthday parties, christenings, First Holy Communions and family gatherings.</p>
         </div>
         <div class="option">
           <h3>Groups and meetups</h3>
-          <p>Community groups, networking meetings and one-off or regular get-togethers.</p>
+          <p>Business meetings, community groups, networking and one-off or regular get-togethers.</p>
         </div>
       </div>
       <div class="btn-row"><a class="btn" href="/private-hire/">Private hire and groups</a></div>
     </div>
-    <figure class="feature-photo">
-      ${picture('party-setup', { sizes: '(min-width: 75rem) 35rem, (min-width: 56em) 45vw, 92vw' })}
+    <figure class="feature-photo feature-photo--video">
+      ${inlineVideo('inside')}
     </figure>
   </div>
 </section>
 
-<section class="section" aria-labelledby="visit-h">
-  <div class="container split split--narrow-first">
-    <div>
-      <p class="eyebrow">Visit us</p>
-      <h2 id="visit-h">Come and say hello</h2>
-      <div class="notice"><p>${F(biz.policies.walkIns)}</p></div>
+<section class="section visit-hello" aria-labelledby="visit-h">
+  <div class="container">
+    <div class="visit-hello__head">
+      <div>
+        <p class="eyebrow">Visit us</p>
+        <h2 id="visit-h">Come and say hello</h2>
+        <p class="visit-hello__note">${F(biz.policies.walkIns)}</p>
+      </div>
       <div class="btn-row">
-        ${biz.location.directionsUrl.status === 'confirmed' ? `<a class="btn" href="${esc(biz.location.directionsUrl.value)}" rel="noopener">Get directions</a>` : ''}
+        ${directionsOk ? `<a class="btn" href="${esc(biz.location.directionsUrl.value)}" rel="noopener">Get directions</a>` : ''}
         <a class="btn btn--ghost" href="/visit/">Plan your visit</a>
       </div>
     </div>
-    <dl class="facts facts--visit">
-      <div><dt>Address</dt><dd>${F(biz.location.address)}</dd></div>
-      <div><dt>Opening hours</dt><dd>${hoursSummary}</dd></div>
-      <div><dt>Parking</dt><dd>${F(biz.practical.parking)}</dd></div>
-      <div><dt>Gatherings</dt><dd><a href="/private-hire/">Celebrations and group meetups</a></dd></div>
-    </dl>
+    <div class="visit-cards visit-cards--four">
+      ${visitCard('pin', 'Address', `<p>${F(biz.location.address)}</p>`, '<a href="/visit/">How to find us</a>')}
+      ${visitCard('clock', 'Opening hours', hoursSummary, '<a href="/visit/#hours">Full hours</a>')}
+      ${visitCard('car', 'Parking', `<p>${F(biz.practical.parking)}</p>`, '<a href="/visit/">Getting here</a>')}
+      ${visitCard('cake', 'Gatherings', '<p>Celebrations, children’s parties, business meetings and group meetups.</p>', '<a href="/private-hire/">Private hire and groups</a>')}
+    </div>
   </div>
 </section>
 ${biz.google && biz.contact.facebook.status === 'confirmed' ? `
@@ -405,7 +455,7 @@ const menuPage = layout({
       <div>
         <h3>Original menu</h3>
         <p><a href="/downloads/amica-cafe-menu.pdf">Open original menu PDF</a> (PDF, ${pdfMb} MB)</p>
-        ${demo ? '<p><span class="pending">Prices and dishes are taken from the supplied menu and await confirmation that it is current</span></p>' : ''}
+        ${menu.source.clientApprovedCurrent ? '' : '<p><span class="pending">Prices and dishes are taken from the supplied menu and await confirmation that it is current</span></p>'}
       </div>
     </div>
     <div class="btn-row"><a class="btn" href="/visit/">Plan your visit</a></div>
@@ -429,9 +479,11 @@ const formHtml = config.formDelivery === 'preview' ? `
           <select id="type" name="type" required aria-describedby="type-error">
             <option value="">Please choose</option>
             <option value="birthday">Birthday</option>
+            <option value="childrens-party">Children’s birthday party</option>
             <option value="christening">Christening</option>
             <option value="communion">First Holy Communion</option>
             <option value="family">Family gathering</option>
+            <option value="business">Business meeting</option>
             <option value="networking">Networking meeting</option>
             <option value="community">Community meetup</option>
             <option value="other">Other</option>
@@ -533,12 +585,12 @@ const hirePage = layout({
       <div class="option">
         <h3>Celebrations</h3>
         <p>For the occasions families mark together.</p>
-        <ul><li>Birthdays</li><li>Christenings</li><li>First Holy Communions</li><li>Family gatherings</li></ul>
+        <ul><li>Birthdays</li><li>Children’s birthday parties</li><li>Christenings</li><li>First Holy Communions</li><li>Family gatherings</li></ul>
       </div>
       <div class="option">
         <h3>Groups and meetups</h3>
         <p>For people who want a welcoming place to meet.</p>
-        <ul><li>Community groups</li><li>Networking meetings</li><li>One-off get-togethers</li><li>Regular meetups</li></ul>
+        <ul><li>Business meetings</li><li>Community groups</li><li>Networking meetings</li><li>One-off get-togethers</li><li>Regular meetups</li></ul>
       </div>
     </div>
   </div>
@@ -574,8 +626,18 @@ ${reviewsSection('hire', 'Celebrations held here')}
 
 ${demo || hireField['photos.eventAssets'].status === 'confirmed' ? `<section class="section" aria-labelledby="gallery-h">
   <div class="container">
-    <h2 id="gallery-h">The space in pictures</h2>
-    <div class="placeholder-block"><p>${esc(hireField['photos.eventAssets'].placeholder)}</p></div>
+    <div class="section-head">
+      <p class="eyebrow">The space</p>
+      <h2 id="gallery-h">Take a look inside</h2>
+      <p class="lead">A walk through the café, and two gatherings we have hosted.</p>
+    </div>
+    ${hireField['photos.eventAssets'].status === 'confirmed' ? `<div class="space-gallery">
+      ${inlineVideo('inside')}
+      <div class="space-gallery__photos">
+        <figure>${picture('party-setup', { sizes: '(min-width: 56em) 34rem, 92vw' })}<figcaption>Set up for an 18th birthday</figcaption></figure>
+        <figure>${picture('celebration-table', { sizes: '(min-width: 56em) 34rem, 92vw' })}<figcaption>Set up for a celebration</figcaption></figure>
+      </div>
+    </div>` : `<div class="placeholder-block"><p>${esc(hireField['photos.eventAssets'].placeholder)}</p></div>`}
   </div>
 </section>` : ''}
 
@@ -597,10 +659,14 @@ ${demo || hireField['photos.eventAssets'].status === 'confirmed' ? `<section cla
       <h2 id="faq-h">Practical details</h2>
     </div>
     <div class="faq">
-      ${hire.faq.map((q) => `<details>
+      ${hire.faq.filter((q) => q.fields.some((k) => !hireField[k].onEnquiry)).map((q) => `<details>
         <summary>${esc(q.question)}</summary>
-        <dl>${q.fields.map((k) => `<div><dt>${esc(hireField[k].label)}</dt><dd>${F(hireField[k])}</dd></div>`).join('')}</dl>
+        <dl>${q.fields.filter((k) => !hireField[k].onEnquiry).map((k) => `<div><dt>${esc(hireField[k].label)}</dt><dd>${F(hireField[k])}</dd></div>`).join('')}</dl>
       </details>`).join('\n      ')}
+      ${Object.values(hireField).some((f) => f.onEnquiry) ? `<details>
+        <summary>What about prices, deposits, food and decorations?</summary>
+        <dl><div><dd>Every gathering is arranged individually, so prices, deposits, catering, decorations and timings are discussed with the team when you enquire.</dd></div></dl>
+      </details>` : ''}
     </div>
   </div>
 </section>
@@ -611,7 +677,7 @@ ${demo || hireField['photos.eventAssets'].status === 'confirmed' ? `<section cla
       <p class="eyebrow">Enquiry</p>
       <h2 id="enquiry-h">Tell us about your gathering</h2>
       <dl class="facts">
-        ${section('enquiries').fields.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${F(f)}</dd></div>`).join('')}
+        ${section('enquiries').fields.filter((f) => !f.onEnquiry).map((f) => `<div><dt>${esc(f.label)}</dt><dd>${F(f)}</dd></div>`).join('')}
       </dl>
     </div>
     <div>${formHtml}
@@ -686,7 +752,6 @@ const visitPage = layout({
       <h2 id="practical-h">Getting here</h2>
       <dl class="facts">
         <div><dt>Parking</dt><dd>${F(biz.practical.parking)}</dd></div>
-        <div><dt>Public transport</dt><dd>${F(biz.practical.publicTransport)}</dd></div>
       </dl>
       <h2 style="margin-top:var(--s7)">Get in touch</h2>
       <dl class="facts">
@@ -741,7 +806,7 @@ const privacyPage = layout({
   <p>Whichever service hosts this preview may keep standard technical logs, such as IP addresses and the pages requested, as most web hosts do. Those logs are controlled by the hosting provider.</p>
   <h2>Still to be confirmed</h2>
   <ul>
-    <li>Business responsible for this website: <span class="pending">[Legal business name and contact details of the data controller]</span></li>
+    <li>Business responsible for this website: ${F(biz.identity.legalName)}, ${F(biz.location.address)}. Contact: ${F(biz.contact.email)}</li>
     <li>How real enquiries will be handled once the form is live: <span class="pending">[Enquiry processing, retention and contact details to be agreed]</span></li>
   </ul>
   <div class="btn-row" style="margin-bottom:var(--section)"><a class="btn btn--ghost" href="/">Return to the home page</a></div>
@@ -777,7 +842,7 @@ const cookiesPage = layout({
   <p>If analytics, an embedded map, a booking tool or anything else that uses cookies is added later, this page will be updated first and, where the law requires it, you will be asked for consent before any non-essential cookie is set.</p>
   <h2>Still to be confirmed</h2>
   <ul>
-    <li>Who to contact with questions about this policy: <span class="pending">[Business contact details]</span></li>
+    <li>Who to contact with questions about this policy: ${F(biz.contact.email)}</li>
     <li>Cookies set by the hosting provider, if any: <span class="pending">[To be checked once the live host is chosen]</span></li>
   </ul>
   <p>See also the <a href="/privacy/">privacy policy</a>.</p>
@@ -841,7 +906,12 @@ copyDir(path.join(root, 'src/fonts'), path.join(dist, 'fonts'));
 // Only image derivatives that pages actually reference are published (never the raw /images folder).
 const allHtml = [home, menuPage, hirePage, visitPage, privacyPage, cookiesPage, notFound].join('');
 copyDir(path.join(root, 'src/img'), path.join(dist, 'img'), (f) => allHtml.includes(`/img/${f}`));
-if (useVideo) { fs.mkdirSync(path.join(dist, 'media'), { recursive: true }); fs.copyFileSync(heroVideoFile, path.join(dist, 'media', heroCfg.video)); }
+fs.mkdirSync(path.join(dist, 'media'), { recursive: true });
+if (useVideo) fs.copyFileSync(heroVideoFile, path.join(dist, 'media', heroCfg.video));
+// Videos are published straight from the supplied originals (no second copy in the repo).
+for (const v of assets.videos || []) if (allHtml.includes(`/media/${v.file}`)) fs.copyFileSync(path.join(root, v.original), path.join(dist, 'media', v.file));
+// Design prototypes (layout options for review) are copied as-is when the folder exists.
+if (fs.existsSync(path.join(root, 'prototypes'))) copyDir(path.join(root, 'prototypes'), path.join(dist, 'prototypes'));
 fs.mkdirSync(path.join(dist, 'downloads'), { recursive: true });
 fs.copyFileSync(pdfSrc, path.join(dist, 'downloads/amica-cafe-menu.pdf'));
 

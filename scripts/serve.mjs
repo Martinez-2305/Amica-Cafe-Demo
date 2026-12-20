@@ -15,6 +15,18 @@ http.createServer((req, res) => {
   if (!file.startsWith(dist)) { res.writeHead(403).end(); return; }
   let status = 200;
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { file = path.join(dist, '404.html'); status = 404; }
-  res.writeHead(status, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'X-Robots-Tag': 'noindex, nofollow' });
+  const headers = { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'X-Robots-Tag': 'noindex, nofollow', 'Accept-Ranges': 'bytes' };
+  const size = fs.statSync(file).size;
+  // Byte-range requests let browsers seek and stream video, as real hosts do.
+  const range = status === 200 && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (range) {
+    const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (start > end || start >= size) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end(); return; }
+    res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+    fs.createReadStream(file, { start, end }).pipe(res);
+    return;
+  }
+  res.writeHead(status, { ...headers, 'Content-Length': size });
   fs.createReadStream(file).pipe(res);
 }).listen(port, () => console.log(`Preview: http://localhost:${port}/`));

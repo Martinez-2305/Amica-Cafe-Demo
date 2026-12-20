@@ -4,13 +4,16 @@
     "pages": 2,
     "extracted": "2026-11-16",
     "method": "Embedded text layer (pdftotext) reconciled visually against rendered pages",
-    "clientApprovedCurrent": false
+    "clientApprovedCurrent": true,
+    "approved": "Client answers (Anna and Anita), 20 Dec 2026"
   },
   "currency": {
     "code": "GBP",
-    "note": "The PDF prints prices without a currency symbol. Pounds sterling assumed for a UK café; confirm with client."
+    "note": "Prices are in pounds sterling (confirmed by the client, 20 Dec 2026)."
   },
-  "notes": [],
+  "notes": [
+    "No service charge (confirmed by the client, 20 Dec 2026)."
+  ],
   "categories": [
     {
       "id": "breakfast",

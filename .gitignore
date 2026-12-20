@@ -26,3 +26,6 @@ npm-debug.log*
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Design concept prototypes (local review only)
+prototypes/
