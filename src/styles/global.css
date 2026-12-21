@@ -666,3 +666,51 @@ main, .site-footer { overflow-x: clip; }
 .space-gallery__photos img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-lg); }
 .space-gallery__photos figcaption { margin-top: var(--s2); font-size: var(--text-sm); color: var(--ink-soft); }
 @media (min-width: 56em) { .space-gallery { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+
+/* ---------- Enquiry form card ---------- */
+.enquiry-card {
+  background: #fff; border-radius: 28px; padding: clamp(1.25rem, 0.75rem + 2.5vw, 2.5rem);
+  box-shadow: 0 2px 4px rgba(43, 36, 32, 0.05), 0 22px 48px rgba(43, 36, 32, 0.1);
+}
+.enquiry-card .form-notice { margin: 0 0 var(--s5); border: 0; border-radius: 14px; background: var(--blush); padding: var(--s3) var(--s4); font-weight: 600; }
+.enquiry-card .error-summary { border-radius: 14px; }
+.enquiry-card__note { margin: 0; }
+.enquiry { max-width: none; }
+.enquiry__honey { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.enquiry__step { border: 0; margin: 0 0 var(--s6); padding: 0 0 var(--s6); border-bottom: 1px solid var(--line); min-width: 0; }
+.enquiry__step:last-of-type { border-bottom: 0; padding-bottom: 0; }
+.enquiry__step legend { display: flex; align-items: center; gap: var(--s3); font: 400 var(--h3)/1.2 var(--font-display); margin-bottom: var(--s5); padding: 0; }
+.enquiry__num { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--espresso); color: var(--gold); font: 600 1rem var(--font-body); }
+.enquiry .field { margin-bottom: var(--s5); }
+.enquiry .field input[type="text"], .enquiry .field input[type="email"], .enquiry .field input[type="tel"],
+.enquiry .field input[type="date"], .enquiry .field input[type="time"], .enquiry .field textarea {
+  border-radius: 12px; border-color: #b9a896; background: #fffdfa; min-height: 3.25rem; font-size: 1.0625rem;
+}
+.enquiry .field input:focus, .enquiry .field textarea:focus { border-color: var(--brown); outline: 3px solid rgba(122, 82, 54, 0.25); outline-offset: 0; }
+.enquiry .check { margin-top: calc(-1 * var(--s2)); }
+.enquiry .check label { font-weight: 500; }
+
+/* Choice chips: large tap targets for single-choice questions */
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.chip { position: relative; display: inline-flex; }
+.chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.chip span {
+  display: inline-flex; align-items: center; min-height: 2.875rem; padding: 0 var(--s4);
+  border: 1.5px solid #b9a896; border-radius: 999px; background: #fffdfa; color: var(--ink); font-weight: 500; cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.chip:hover span { border-color: var(--brown); }
+.chip input:checked + span { background: var(--espresso); border-color: var(--espresso); color: #fff; }
+.chip input:checked + span::before { content: "✓"; margin-right: var(--s2); color: var(--gold); }
+.chip input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.chip input[aria-invalid="true"] + span { border-color: #a3271b; }
+.chips--two .chip { flex: 1 1 0; }
+.chips--two .chip span { width: 100%; justify-content: center; }
+
+.enquiry__submit { display: grid; gap: var(--s3); margin-top: var(--s2); }
+.enquiry__button { width: 100%; min-height: 3.5rem; border-radius: 999px; font-size: 1.0625rem; }
+.enquiry__after { margin: 0; font-size: var(--text-sm); color: var(--ink-soft); max-width: none; text-align: center; }
+.enquiry-promises { list-style: none; display: grid; gap: var(--s3); margin-top: var(--s5); }
+.enquiry-promises li { display: flex; gap: var(--s3); align-items: baseline; }
+.enquiry-promises li::before { content: "✓"; flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--espresso); color: var(--gold); font-size: 0.85rem; transform: translateY(0.25rem); }
+@media (min-width: 56em) { #enquiry .split { align-items: start; } #enquiry .split > :first-child { position: sticky; top: var(--s6); } }

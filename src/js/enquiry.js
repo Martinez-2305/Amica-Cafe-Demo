@@ -1,65 +1,67 @@
-// Demo enquiry form behaviour. Values live in memory only for the life of the page.
+// Enquiry form behaviour.
+// data-delivery="preview":   validates, then shows a local preview; nothing is sent anywhere.
+// data-delivery="formspree": validates, then lets the browser submit the form normally to Formspree,
+//                            which shows its own CAPTCHA check (if enabled) and thank-you page.
 import { validateEnquiry, submitEnquiry, GATHERING_TYPES } from './enquiry-validate.js';
 
 const form = document.getElementById('enquiry-form');
-const review = document.getElementById('enquiry-review');
 const summary = document.getElementById('enquiry-errors');
-const button = form && form.querySelector('[data-preview-button]');
+const button = form && form.querySelector('[data-submit-button]');
 
-if (form && review && summary && button) {
-  const el = (name) => form.elements[name];
-  const order = ['type', 'date', 'guests', 'frequency', 'name', 'email'];
-  const focusTarget = { frequency: 'frequency-one-off' };
+if (form && summary && button) {
+  const delivery = form.dataset.delivery;
+  const $ = (id) => document.getElementById(id);
+  // Field id → id of the element that should receive focus from the error summary.
+  const fields = { type: 'type-birthday', date: 'date', guests: 'guests', frequency: 'frequency-one-off', name: 'name', email: 'email' };
+  let validated = false;
 
   form.noValidate = true;
 
   const syncDate = () => {
-    const undecided = el('dateUndecided').checked;
-    el('date').disabled = undecided;
-    if (undecided) el('date').value = '';
+    const undecided = $('dateUndecided').checked;
+    $('date').disabled = undecided;
+    if (undecided) $('date').value = '';
   };
-  const syncRecurrence = () => {
-    document.getElementById('recurrence-field').hidden = form.elements.frequency.value !== 'recurring';
-  };
-  el('dateUndecided').addEventListener('change', syncDate);
-  form.querySelectorAll('input[name="frequency"]').forEach((r) => r.addEventListener('change', syncRecurrence));
+  const checkedValue = (name) => (form.querySelector(`input[data-field="${name}"]:checked`) || {}).value || '';
+  const syncRecurrence = () => { $('recurrence-field').hidden = checkedValue('frequency') !== 'recurring'; };
+  $('dateUndecided').addEventListener('change', syncDate);
+  form.querySelectorAll('input[data-field="frequency"]').forEach((r) => r.addEventListener('change', syncRecurrence));
   syncDate();
   syncRecurrence();
 
   const read = () => ({
-    type: el('type').value,
-    dateUndecided: el('dateUndecided').checked,
-    date: el('date').value,
-    time: el('time').value,
-    guests: el('guests').value,
-    frequency: form.elements.frequency.value,
-    recurrence: el('recurrence').value,
-    food: el('food').value,
-    name: el('name').value,
-    email: el('email').value,
-    phone: el('phone').value,
-    notes: el('notes').value,
+    type: checkedValue('type'),
+    dateUndecided: $('dateUndecided').checked,
+    date: $('date').value,
+    time: $('time').value,
+    guests: $('guests').value,
+    frequency: checkedValue('frequency'),
+    recurrence: $('recurrence').value,
+    name: $('name').value,
+    email: $('email').value,
+    phone: $('phone').value,
+    notes: $('notes').value,
   });
 
   function showErrors(errors) {
-    for (const name of order) {
-      const msg = document.getElementById(`${name}-error`);
-      const inputs = name === 'frequency' ? form.querySelectorAll('input[name="frequency"]') : [el(name)];
-      msg.textContent = errors[name] || '';
+    for (const key of Object.keys(fields)) {
+      const msg = $(`${key}-error`);
+      msg.textContent = errors[key] || '';
+      const inputs = key === 'type' || key === 'frequency' ? form.querySelectorAll(`input[data-field="${key}"]`) : [$(key)];
       inputs.forEach((input) => {
-        if (errors[name]) input.setAttribute('aria-invalid', 'true');
+        if (errors[key]) input.setAttribute('aria-invalid', 'true');
         else input.removeAttribute('aria-invalid');
       });
     }
-    const failed = order.filter((n) => errors[n]);
+    const failed = Object.keys(fields).filter((k) => errors[k]);
     summary.hidden = failed.length === 0;
     const list = summary.querySelector('ul');
     list.replaceChildren();
-    for (const name of failed) {
+    for (const key of failed) {
       const li = document.createElement('li');
       const a = document.createElement('a');
-      a.href = `#${focusTarget[name] || name}`;
-      a.textContent = errors[name];
+      a.href = `#${fields[key]}`;
+      a.textContent = errors[key];
       li.append(a);
       list.append(li);
     }
@@ -72,21 +74,18 @@ if (form && review && summary && button) {
   }
 
   function showReview(v) {
+    const review = $('enquiry-review');
     const rows = [
-      ['Gathering type', GATHERING_TYPES[v.type]],
+      ['Gathering', GATHERING_TYPES[v.type]],
       ['Preferred date', v.dateUndecided ? 'Date not decided' : formatDate(v.date)],
       ['Preferred time', v.time || 'Not given'],
       ['Approximate guests', String(v.guests)],
-      ['How often', v.frequency === 'recurring' ? 'Recurring' : 'One-off'],
-    ];
-    if (v.frequency === 'recurring') rows.push(['Recurrence details', v.recurrence || 'Not given']);
-    rows.push(
-      ['Food and drink', v.food || 'Not given'],
+      ['How often', v.frequency === 'recurring' ? `Recurring${v.recurrence ? ` (${v.recurrence})` : ''}` : 'One-off'],
       ['Name', v.name],
       ['Email', v.email],
       ['Phone', v.phone || 'Not given'],
-      ['Additional notes', v.notes || 'Not given'],
-    );
+      ['Message', v.notes || 'Not given'],
+    ];
     const dl = review.querySelector('dl');
     dl.replaceChildren();
     for (const [label, value] of rows) {
@@ -104,20 +103,35 @@ if (form && review && summary && button) {
   }
 
   form.addEventListener('submit', async (event) => {
-    event.preventDefault();
+    if (validated) return; // second pass: let the browser send it
     const result = validateEnquiry(read());
     showErrors(result.errors);
-    if (!result.valid) return;
+    if (!result.valid) { event.preventDefault(); return; }
+
+    if (delivery === 'formspree') {
+      const v = result.values;
+      $('subject').value = `New enquiry: ${GATHERING_TYPES[v.type]}, ${v.guests} guests${v.dateUndecided ? '' : `, ${formatDate(v.date)}`}`;
+      validated = true;
+      button.disabled = true;
+      button.textContent = 'Sending…';
+      return; // no preventDefault: the browser posts the form to Formspree
+    }
+
+    event.preventDefault();
     const outcome = await submitEnquiry(result.values);
     if (outcome.delivered === false) showReview(result.values);
   });
 
-  review.querySelector('[data-edit]').addEventListener('click', () => {
-    review.hidden = true;
+  const edit = document.querySelector('#enquiry-review [data-edit]');
+  if (edit) edit.addEventListener('click', () => {
+    $('enquiry-review').hidden = true;
     form.hidden = false;
-    el('type').focus();
+    $(fields.type).focus();
   });
 
-  // Enabled only once the handler above is attached, so the form can never submit natively.
+  // If the visitor comes back with the browser's Back button, make the form usable again.
+  window.addEventListener('pageshow', () => { validated = false; button.disabled = false; button.textContent = button.dataset.label; });
+
+  // Enabled only once the handler above is attached.
   button.disabled = false;
 }

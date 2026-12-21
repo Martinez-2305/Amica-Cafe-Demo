@@ -34,16 +34,21 @@ export function collectFields(node, trail = '') {
   return out;
 }
 
-/** Site + form-delivery configuration. Both are explicit; invalid combinations are rejected. */
-export function resolveConfig({ mode = process.env.SITE_MODE || 'demo', formDelivery = process.env.FORM_DELIVERY || 'preview' } = {}) {
+/** Site + form-delivery configuration. Both are explicit; invalid combinations are rejected.
+ *  Form delivery: "preview" (demo, sends nothing), "disabled" (form replaced by contact details) or
+ *  "formspree" (real enquiries posted to the Formspree endpoint in src/data/site.json).
+ *  Default: formspree when an endpoint is configured, otherwise preview. */
+export const FORMSPREE_URL = /^https:\/\/formspree\.io\/f\/[A-Za-z0-9]+$/;
+export function resolveConfig({ mode = process.env.SITE_MODE || 'demo', formDelivery = process.env.FORM_DELIVERY, endpoint = null } = {}) {
   const errors = [];
+  if (!formDelivery) formDelivery = endpoint ? 'formspree' : 'preview';
   if (!['demo', 'live'].includes(mode)) errors.push(`SITE_MODE must be "demo" or "live" (got "${mode}")`);
-  if (!['preview', 'disabled', 'live'].includes(formDelivery))
-    errors.push(`FORM_DELIVERY must be "preview", "disabled" or "live" (got "${formDelivery}")`);
-  if (mode === 'demo' && formDelivery === 'live') errors.push('A demo build must never deliver real enquiries (FORM_DELIVERY=live with SITE_MODE=demo).');
-  if (mode === 'live' && formDelivery === 'preview') errors.push('A live site must not show the demo preview form. Use FORM_DELIVERY=disabled until real delivery exists.');
-  if (formDelivery === 'live') errors.push('FORM_DELIVERY=live is not implemented: no enquiry endpoint, server validation or spam controls exist yet.');
-  return { mode, formDelivery, errors };
+  if (!['preview', 'disabled', 'formspree'].includes(formDelivery))
+    errors.push(`FORM_DELIVERY must be "preview", "disabled" or "formspree" (got "${formDelivery}")`);
+  if (formDelivery === 'formspree' && !FORMSPREE_URL.test(endpoint || ''))
+    errors.push('FORM_DELIVERY=formspree needs enquiries.formspreeEndpoint in src/data/site.json, like https://formspree.io/f/abcd1234');
+  if (mode === 'live' && formDelivery === 'preview') errors.push('A live site must not show the demo preview form. Set up Formspree or use FORM_DELIVERY=disabled.');
+  return { mode, formDelivery, endpoint, errors };
 }
 
 /** Structural checks (always) plus launch gates (live mode only). */

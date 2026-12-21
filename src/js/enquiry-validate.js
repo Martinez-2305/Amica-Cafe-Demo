@@ -15,6 +15,8 @@ export const GATHERING_TYPES = {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const trim = (v) => (typeof v === 'string' ? v.trim() : '');
+// The form sends readable labels (e.g. "Business meeting"); accept either the label or its key.
+const toTypeKey = (v) => (Object.hasOwn(GATHERING_TYPES, v) ? v : Object.keys(GATHERING_TYPES).find((k) => GATHERING_TYPES[k] === v) || v);
 
 /**
  * @param {Record<string, string|boolean>} raw  field values keyed by input name
@@ -25,14 +27,13 @@ export function validateEnquiry(raw, opts = {}) {
   const today = opts.today || new Date().toISOString().slice(0, 10);
   const errors = {};
   const values = {
-    type: trim(raw.type),
+    type: toTypeKey(trim(raw.type)),
     dateUndecided: raw.dateUndecided === true || raw.dateUndecided === 'on',
     date: trim(raw.date),
     time: trim(raw.time),
     guests: trim(String(raw.guests ?? '')),
     frequency: trim(raw.frequency),
     recurrence: trim(raw.recurrence),
-    food: trim(raw.food),
     name: trim(raw.name),
     email: trim(raw.email),
     phone: trim(raw.phone),
@@ -44,7 +45,7 @@ export function validateEnquiry(raw, opts = {}) {
   if (values.dateUndecided) {
     values.date = '';
   } else if (!values.date) {
-    errors.date = 'Enter a preferred date, or tick “Date not decided”.';
+    errors.date = 'Choose a preferred date, or tick “I haven’t decided on a date yet”.';
   } else if (!/^\d{4}-\d{2}-\d{2}$/.test(values.date) || Number.isNaN(Date.parse(values.date))) {
     errors.date = 'Enter a valid date.';
   } else if (values.date < today) {

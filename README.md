@@ -63,15 +63,64 @@ Two explicit settings (flags, or the `SITE_MODE` / `FORM_DELIVERY` environment v
 
 | `--mode` | `--form` | Result |
 | --- | --- | --- |
-| `demo` (default) | `preview` (default) | Preview site, demo form that sends nothing |
-| `live` | `disabled` | Live site with the form replaced by a notice. Build fails while required content is pending |
-| `demo` | `live` | Rejected |
+| `demo` (default) | `preview` | Preview site, demo form that sends nothing (default while no Formspree endpoint is set) |
+| any | `formspree` | Real enquiries sent to Formspree (default once an endpoint is set) |
+| `live` | `disabled` | Form replaced by contact details |
 | `live` | `preview` | Rejected |
-| any | `live` | Rejected – real delivery is not built |
+
+### Enquiries through Formspree
+
+1. In Formspree, create a form and copy its endpoint from the Integration tab (it looks like `https://formspree.io/f/abcd1234`).
+2. Paste it into `src/data/site.json` as `enquiries.formspreeEndpoint`, then build and push.
+3. Leave Formspree's CAPTCHA on its default setting. The form is a normal HTML submission, so Formspree shows its own
+   "I'm not a robot" page after Send and then its thank-you page. Nothing else is needed in the site code, and the site
+   itself still loads no Google scripts and sets no cookies.
+4. Do not switch Formspree to "Custom reCAPTCHA" unless you also add Google's reCAPTCHA script and site key to the form
+   and update the cookies and privacy pages, because that script runs on this site.
+5. Send a test enquiry from the live site and check it arrives.
+
+The form also includes Formspree's `_gotcha` honeypot field and a `_subject` line such as
+"New enquiry: Children's birthday party, 20 guests, Sunday, 14 March 2027". The visitor's email field is named
+`email`, so replying to Formspree's notification email goes straight to them.
+
+## Deployment
+
+Two GitHub Actions workflows run on every push to `main`:
+
+| Workflow | Builds | Goes to |
+| --- | --- | --- |
+| `.github/workflows/hostinger.yml` | **Live** site (`--mode=live`): indexable, canonical links, sitemap advertised, `.htaccess` | The `hostinger` branch, which Hostinger pulls into `public_html` |
+| `.github/workflows/pages.yml` | **Demo** copy (`noindex`) in the `/Amica-Cafe-Demo` sub-folder | GitHub Pages |
+
+The live address is `site.url` in `src/data/site.json` (`https://www.amicacafe.co.uk`). The live build
+writes an `.htaccess` that redirects `http://` and the bare domain to that address, serves `404.html`,
+turns off folder listings, hides Hostinger's `.git` folder, and sets caching and basic security headers.
+
+### One-time Hostinger setup
+
+1. **Domain and SSL:** in hPanel, add `amicacafe.co.uk` as a website, point the domain at Hostinger, and
+   turn on the free SSL certificate (Security → SSL). The `.htaccess` sends everyone to `https://www.`, so
+   SSL must cover both `amicacafe.co.uk` and `www.amicacafe.co.uk`.
+2. **Empty `public_html`:** Hostinger only deploys from Git into an empty folder. Delete its default files
+   (File Manager → `public_html`, e.g. `default.php`).
+3. **Connect the repository:** hPanel → Websites → *Manage* → Advanced → **GIT**.
+   - Repository: `https://github.com/Martinez-2305/Amica-Cafe-Demo.git`
+   - Branch: `hostinger`
+   - Directory: leave empty (deploys to `public_html`)
+   - Press *Create*, then *Deploy* once.
+   The `hostinger` branch appears after the first push to `main` with this workflow in place.
+   A private repository also needs Hostinger's SSH key added to GitHub as a read-only *deploy key*.
+4. **Automatic deployment:** on the same GIT page, choose *Auto deployment* and copy the webhook URL. In
+   GitHub: repository *Settings → Webhooks → Add webhook*, paste it as the Payload URL, content type
+   `application/json`, "Just the push event", then *Add webhook*. Each new build now goes live within a minute.
+5. **Formspree:** in the form's settings, restrict submissions to `www.amicacafe.co.uk` (and keep the
+   GitHub Pages address if the demo copy should still be able to send enquiries).
+6. **Search engines:** add the site to Google Search Console and submit `https://www.amicacafe.co.uk/sitemap.xml`.
+
+If a push to `main` breaks a launch check (for example a required field set back to pending), the
+Hostinger workflow fails before publishing and the live site stays as it was.
 
 ## Before going live
 
-See `docs/QA_REPORT.md` for the full list. In short: complete the client checklist, get the menu
-confirmed as current, supply the owner photo and venue photographs, agree the privacy notice,
-decide whether a real enquiry route is in scope (it needs a server-side handler, spam controls and
-delivery testing), then configure the domain, canonical URLs, sitemap and structured data.
+See `docs/QA_REPORT.md` for the full list. Still open: the enquiry retention period in the privacy
+notice, a year-round owners photo after the Christmas period, and an updated menu PDF.

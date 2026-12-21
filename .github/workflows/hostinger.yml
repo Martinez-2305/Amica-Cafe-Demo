@@ -1,0 +1,58 @@
+# Builds the LIVE site on every push to main and publishes it to the "hostinger" branch.
+# Hostinger (hPanel → Websites → Advanced → Git) pulls that branch into public_html, and the
+# repository webhook makes it pull automatically after each publish. No Hostinger password
+# or FTP login is stored in GitHub: the branch only ever holds the built, public website.
+name: Deploy live site to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hostinger
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The build has no dependencies (sharp is only needed to regenerate images), so no install step.
+      # A live build refuses to run if any launch check fails (address, approvals, form setup).
+      - name: Build the live site
+        run: node scripts/build.mjs --mode=live
+      - name: Run tests against the live build
+        run: node --test
+      - name: Publish the build to the hostinger branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # Keep the branch history linear (a plain fast-forward) so Hostinger's "git pull" never conflicts.
+          if git ls-remote --exit-code --heads "$url" hostinger >/dev/null; then
+            git clone --quiet --depth 1 --branch hostinger "$url" publish
+          else
+            git init --quiet -b hostinger publish
+            git -C publish remote add origin "$url"
+          fi
+          find publish -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a dist/. publish/
+          cd publish
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The live site is unchanged; nothing to publish."
+            exit 0
+          fi
+          git commit --quiet -m "Live build of ${GITHUB_SHA::7}"
+          git push --quiet origin hostinger
+          echo "Published the live build of ${GITHUB_SHA::7} to the hostinger branch."

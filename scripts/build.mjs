@@ -9,8 +9,8 @@ import { esc, renderField, renderFacility, price } from '../src/lib/render.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
-const config = resolveConfig({ mode: arg('mode'), formDelivery: arg('form') });
 const content = loadContent();
+const config = resolveConfig({ mode: arg('mode'), formDelivery: arg('form'), endpoint: content.site.enquiries?.formspreeEndpoint });
 const { business: biz, hire, menu, assets, reviews, site } = content;
 
 const check = validateContent(content, config);
@@ -464,105 +464,117 @@ const menuPage = layout({
 });
 
 /* ---------- Private hire ---------- */
-const formHtml = config.formDelivery === 'preview' ? `
-    <div class="form-notice" role="note"><p>Demo form. Use sample details only. Nothing will be sent to the café.</p></div>
-    <noscript><div class="form-notice"><p>This demo form needs JavaScript to show its preview. Nothing can be sent from this page.</p></div></noscript>
-    <div class="error-summary" id="enquiry-errors" role="alert" tabindex="-1" hidden>
-      <h3>There is a problem</h3>
-      <ul></ul>
-    </div>
-    <form class="enquiry" id="enquiry-form" method="post" autocomplete="on">
-      <fieldset>
-        <legend>Your gathering</legend>
-        <div class="field">
-          <label for="type">Type of gathering</label>
-          <select id="type" name="type" required aria-describedby="type-error">
-            <option value="">Please choose</option>
-            <option value="birthday">Birthday</option>
-            <option value="childrens-party">Children’s birthday party</option>
-            <option value="christening">Christening</option>
-            <option value="communion">First Holy Communion</option>
-            <option value="family">Family gathering</option>
-            <option value="business">Business meeting</option>
-            <option value="networking">Networking meeting</option>
-            <option value="community">Community meetup</option>
-            <option value="other">Other</option>
-          </select>
-          <span class="field-error" id="type-error"></span>
-        </div>
-        <div class="field-row">
+// Enquiry form. "preview" validates and shows a local summary; "formspree" posts to Formspree
+// (a normal form submission, so Formspree's hosted CAPTCHA works with no extra code here).
+const live = config.formDelivery === 'formspree';
+const typeChips = Object.entries({ birthday: 'Birthday', 'childrens-party': 'Children’s birthday party', christening: 'Christening', communion: 'First Holy Communion', family: 'Family gathering', business: 'Business meeting', networking: 'Networking meeting', community: 'Community meetup', other: 'Something else' })
+  .map(([key, label]) => '<label class="chip"><input type="radio" id="type-' + key + '" name="Gathering type" value="' + esc(key === 'other' ? 'Other' : label) + '" data-field="type" required><span>' + esc(label) + '</span></label>').join('\n              ');
+const contactLine = [biz.contact.phone, biz.contact.email].every((f) => f.status === 'confirmed')
+  ? 'Prefer to talk? Call <a href="tel:' + esc(biz.contact.phone.value.replace(/\s+/g, '')) + '">' + esc(biz.contact.phone.value) + '</a> or email <a href="mailto:' + esc(biz.contact.email.value) + '">' + esc(biz.contact.email.value) + '</a>.'
+  : '';
+const formHtml = config.formDelivery === 'disabled' ? `
+    <div class="enquiry-card"><p class="enquiry-card__note">Online enquiries are not available yet. ${F(hireField['enquiries.contact'])}</p></div>` : `
+    <div class="enquiry-card">
+      ${live ? '' : '<p class="form-notice" role="note">Demo form. Use sample details only. Nothing will be sent to the café.</p>'}
+      <noscript><p class="form-notice">${live ? 'Please fill in the fields marked as required, then press Send enquiry.' : 'This demo form needs JavaScript to show its preview. Nothing can be sent from this page.'}</p></noscript>
+      <div class="error-summary" id="enquiry-errors" role="alert" tabindex="-1" hidden>
+        <h3>Please check these details</h3>
+        <ul></ul>
+      </div>
+      <form class="enquiry" id="enquiry-form" data-delivery="${live ? 'formspree' : 'preview'}" ${live ? `action="${esc(config.endpoint)}" method="POST" accept-charset="UTF-8"` : 'method="post"'} autocomplete="on">
+        ${live ? '<input type="hidden" name="_subject" id="subject" value="New enquiry from the Amica Café website">' : '<input type="hidden" id="subject">'}
+        <p class="enquiry__honey" aria-hidden="true"><label>Leave this empty <input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label></p>
+
+        <fieldset class="enquiry__step">
+          <legend><span class="enquiry__num" aria-hidden="true">1</span> What are you planning?</legend>
+          <div class="field" role="radiogroup" aria-labelledby="type-label" aria-describedby="type-error">
+            <span class="label visually-hidden" id="type-label">Type of gathering</span>
+            <div class="chips">
+              ${typeChips}
+            </div>
+            <span class="field-error" id="type-error"></span>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="guests">Number of guests</label>
+              <input type="text" inputmode="numeric" pattern="[0-9]*" id="guests" name="Number of guests" placeholder="e.g. 20" required aria-describedby="guests-error">
+              <span class="field-error" id="guests-error"></span>
+            </div>
+            <div class="field" role="radiogroup" aria-labelledby="frequency-label" aria-describedby="frequency-error">
+              <span class="label" id="frequency-label">How often?</span>
+              <div class="chips chips--two">
+                <label class="chip"><input type="radio" id="frequency-one-off" name="How often" value="one-off" data-field="frequency" checked><span>One-off</span></label>
+                <label class="chip"><input type="radio" id="frequency-recurring" name="How often" value="recurring" data-field="frequency"><span>Regular</span></label>
+              </div>
+              <span class="field-error" id="frequency-error"></span>
+            </div>
+          </div>
+          <div class="field" id="recurrence-field">
+            <label for="recurrence">How often would you like to meet? <span class="optional">(optional)</span></label>
+            <input type="text" id="recurrence" name="Recurrence details" placeholder="e.g. first Monday of each month">
+          </div>
+        </fieldset>
+
+        <fieldset class="enquiry__step">
+          <legend><span class="enquiry__num" aria-hidden="true">2</span> When?</legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="date">Preferred date</label>
+              <input type="date" id="date" name="Preferred date" min="${new Date().toISOString().slice(0, 10)}" aria-describedby="date-error">
+              <span class="field-error" id="date-error"></span>
+            </div>
+            <div class="field">
+              <label for="time">Preferred time <span class="optional">(optional)</span></label>
+              <input type="time" id="time" name="Preferred time">
+            </div>
+          </div>
+          <div class="check"><input type="checkbox" id="dateUndecided" name="Date not decided" value="Yes"><label for="dateUndecided">I haven’t decided on a date yet</label></div>
+        </fieldset>
+
+        <fieldset class="enquiry__step">
+          <legend><span class="enquiry__num" aria-hidden="true">3</span> Your details</legend>
           <div class="field">
-            <label for="date">Preferred date</label>
-            <input type="date" id="date" name="date" aria-describedby="date-error">
-            <span class="field-error" id="date-error"></span>
-            <div class="check"><input type="checkbox" id="dateUndecided" name="dateUndecided"><label for="dateUndecided">Date not decided</label></div>
+            <label for="name">Name</label>
+            <input type="text" id="name" name="Name" autocomplete="name" required aria-describedby="name-error">
+            <span class="field-error" id="name-error"></span>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="email">Email</label>
+              <input type="email" id="email" name="email" autocomplete="email" inputmode="email" required aria-describedby="email-error">
+              <span class="field-error" id="email-error"></span>
+            </div>
+            <div class="field">
+              <label for="phone">Phone <span class="optional">(optional)</span></label>
+              <input type="tel" id="phone" name="Phone" autocomplete="tel" inputmode="tel">
+            </div>
           </div>
           <div class="field">
-            <label for="time">Preferred time <span class="optional">(optional)</span></label>
-            <input type="time" id="time" name="time">
+            <label for="notes">Anything else? <span class="optional">(optional)</span></label>
+            <span class="hint" id="notes-hint">Food ideas, timings or questions. Please don’t include health or medical details.</span>
+            <textarea id="notes" name="Message" rows="4" aria-describedby="notes-hint"></textarea>
           </div>
+        </fieldset>
+
+        <div class="enquiry__submit">
+          <button class="btn enquiry__button" type="submit" data-submit-button data-label="${live ? 'Send enquiry' : 'Preview enquiry'}" disabled>${live ? 'Send enquiry' : 'Preview enquiry'}</button>
+          <p class="enquiry__after">${live ? 'You may be asked to tick a quick “I’m not a robot” check before your enquiry is sent. The team will be in touch to talk through the details.' : 'Nothing is sent in this demo.'}</p>
+          ${contactLine ? `<p class="enquiry__after">${contactLine}</p>` : ''}
         </div>
-        <div class="field">
-          <label for="guests">Approximate number of guests</label>
-          <input type="text" inputmode="numeric" id="guests" name="guests" required aria-describedby="guests-error" style="max-width:10rem">
-          <span class="field-error" id="guests-error"></span>
-        </div>
-        <div class="field" role="radiogroup" aria-labelledby="frequency-label" aria-describedby="frequency-error">
-          <span class="label" id="frequency-label">Is this a one-off or a recurring gathering?</span>
-          <div class="radios">
-            <div class="check"><input type="radio" id="frequency-one-off" name="frequency" value="one-off"><label for="frequency-one-off">One-off</label></div>
-            <div class="check"><input type="radio" id="frequency-recurring" name="frequency" value="recurring"><label for="frequency-recurring">Recurring</label></div>
-          </div>
-          <span class="field-error" id="frequency-error"></span>
-        </div>
-        <div class="field" id="recurrence-field">
-          <label for="recurrence">How often would you like to meet? <span class="optional">(optional)</span></label>
-          <input type="text" id="recurrence" name="recurrence">
-        </div>
-        <div class="field">
-          <label for="food">Food and drink preferences <span class="optional">(optional)</span></label>
-          <textarea id="food" name="food" rows="3"></textarea>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Your details</legend>
-        <div class="field">
-          <label for="name">Name</label>
-          <input type="text" id="name" name="name" autocomplete="name" required aria-describedby="name-error">
-          <span class="field-error" id="name-error"></span>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" autocomplete="email" required aria-describedby="email-error">
-            <span class="field-error" id="email-error"></span>
-          </div>
-          <div class="field">
-            <label for="phone">Phone <span class="optional">(optional)</span></label>
-            <input type="tel" id="phone" name="phone" autocomplete="tel">
-          </div>
-        </div>
-        <div class="field">
-          <label for="notes">Anything else we should know? <span class="optional">(optional)</span></label>
-          <span class="hint" id="notes-hint">Please do not include health or medical details here.</span>
-          <textarea id="notes" name="notes" rows="4" aria-describedby="notes-hint"></textarea>
-        </div>
-      </fieldset>
-      <button class="btn" type="submit" data-preview-button disabled>Preview enquiry</button>
-    </form>
-    <section class="review" id="enquiry-review" tabindex="-1" aria-labelledby="review-h" hidden>
-      <p class="review__banner">Preview only. Your enquiry has not been sent.</p>
-      <h3 id="review-h">Your enquiry details</h3>
-      <dl></dl>
-      <div class="btn-row"><button class="btn btn--ghost" type="button" data-edit>Edit details</button></div>
-    </section>` : `
-    <div class="form-notice" role="note"><p>Online enquiries are not available yet. ${F(hireField['enquiries.contact'])}</p></div>`;
+      </form>
+      ${live ? '' : `<section class="review" id="enquiry-review" tabindex="-1" aria-labelledby="review-h" hidden>
+        <p class="review__banner">Preview only. Your enquiry has not been sent.</p>
+        <h3 id="review-h">Your enquiry details</h3>
+        <dl></dl>
+        <div class="btn-row"><button class="btn btn--ghost" type="button" data-edit>Edit details</button></div>
+      </section>`}
+    </div>`;
 
 const hirePage = layout({
   here: '/private-hire/',
   title: `Private hire and groups – ${name}`,
   description: `Celebrations, community groups and meetups at ${name}.`,
-  scripts: config.formDelivery === 'preview' ? '<script type="module" src="/js/enquiry.js"></script>' : '',
+  scripts: config.formDelivery !== 'disabled' ? '<script type="module" src="/js/enquiry.js"></script>' : '',
   body: `
 <section class="hero-split">
   <div class="container hero-split__grid">
@@ -676,9 +688,12 @@ ${demo || hireField['photos.eventAssets'].status === 'confirmed' ? `<section cla
     <div>
       <p class="eyebrow">Enquiry</p>
       <h2 id="enquiry-h">Tell us about your gathering</h2>
-      <dl class="facts">
-        ${section('enquiries').fields.filter((f) => !f.onEnquiry).map((f) => `<div><dt>${esc(f.label)}</dt><dd>${F(f)}</dd></div>`).join('')}
-      </dl>
+      <p class="lead">It only takes a minute. Share a few details and the team will get back to you to talk through what is possible.</p>
+      <ul class="enquiry-promises">
+        <li>No commitment: this is just an enquiry</li>
+        <li>Parties and groups of up to 45 guests</li>
+        <li>Any day by arrangement, finishing by 10pm</li>
+      </ul>
     </div>
     <div>${formHtml}
     </div>
@@ -782,32 +797,39 @@ const visitPage = layout({
 const privacyPage = layout({
   here: '/privacy/',
   title: `Privacy policy – ${name}`,
-  description: `How this ${name} website preview handles information.`,
+  description: `How the ${name} website${demo ? ' preview' : ''} handles information.`,
   body: `
 <div class="container prose">
   <div class="page-intro">
     ${demo ? '<p class="draft-flag">Draft – describes this website preview only</p>' : ''}
     <h1>Privacy policy</h1>
-    <p class="lead">This page explains what this website preview does and does not do with information. It is not yet the café's final privacy notice.</p>
+    <p class="lead">${demo ? 'This page explains what this website preview does and does not do with information. It is not yet the café’s final privacy notice.' : `This page explains what the ${esc(name)} website does and does not do with your information.`}</p>
   </div>
-  <h2>The demo enquiry form</h2>
+  ${live ? `<h2>The enquiry form</h2>
+  <ul>
+    <li>When you send an enquiry, the details you enter (your name, email, phone if given, and your gathering details) are sent to the café using <a href="https://formspree.io/legal/privacy-policy" rel="noopener">Formspree</a>, a form service that emails them to the café and keeps a copy in the café's Formspree account.</li>
+    <li>To block spam, Formspree may ask you to complete a quick check (Google reCAPTCHA) on its own page before your enquiry is sent. That check happens on Formspree's site, not on this one.</li>
+    <li>The café uses your details only to reply to your enquiry and arrange your gathering.</li>
+    <li>How long enquiries are kept: ${demo ? '<span class="pending">[Retention period to be agreed]</span>' : 'only for as long as the café needs them to reply to you and arrange your gathering. After that they are deleted from the café’s email and Formspree account.'}</li>
+  </ul>` : `<h2>The demo enquiry form</h2>
   <ul>
     <li>Anything you type into the enquiry form stays in your browser's memory while the page is open.</li>
     <li>The form has no submission endpoint. Nothing is sent to the café or to anyone else.</li>
     <li>Nothing you type is saved to your device, and it is gone when you leave or reload the page.</li>
-  </ul>
+  </ul>`}
   <h2>Tracking and cookies</h2>
   <ul>
-    <li>No analytics, advertising or marketing tracking is installed on this preview.</li>
+    <li>No analytics, advertising or marketing tracking is installed on this ${demo ? 'preview' : 'website'}.</li>
     <li>The site itself sets no cookies, which is why there is no cookie banner. See the <a href="/cookies/">cookies policy</a>.</li>
     <li>Fonts and images are served from this site rather than from third parties.</li>
   </ul>
   <h2>Hosting</h2>
-  <p>Whichever service hosts this preview may keep standard technical logs, such as IP addresses and the pages requested, as most web hosts do. Those logs are controlled by the hosting provider.</p>
-  <h2>Still to be confirmed</h2>
+  <p>${demo ? 'Whichever service hosts this preview' : 'This website is hosted by Hostinger, which'} may keep standard technical logs, such as IP addresses and the pages requested, as most web hosts do. Those logs are controlled by the hosting provider.</p>
+  <h2>${demo ? 'Still to be confirmed' : 'Who is responsible for your information'}</h2>
   <ul>
     <li>Business responsible for this website: ${F(biz.identity.legalName)}, ${F(biz.location.address)}. Contact: ${F(biz.contact.email)}</li>
-    <li>How real enquiries will be handled once the form is live: <span class="pending">[Enquiry processing, retention and contact details to be agreed]</span></li>
+    ${live ? '' : '<li>How real enquiries will be handled once the form is live: <span class="pending">[Enquiry processing, retention and contact details to be agreed]</span></li>'}
+    ${demo ? '' : '<li>You can ask to see, correct or delete the details you sent in an enquiry by emailing the café. You can also complain to the Information Commissioner’s Office (ico.org.uk).</li>'}
   </ul>
   <div class="btn-row" style="margin-bottom:var(--section)"><a class="btn btn--ghost" href="/">Return to the home page</a></div>
 </div>`,
@@ -837,14 +859,15 @@ const cookiesPage = layout({
     <li>Fonts, images and scripts are served from this website, not from third parties.</li>
   </ul>
   <h2>Links to other websites</h2>
-  <p>Some links take you to other services, such as Google Maps, Google reviews and Facebook. Those websites set their own cookies under their own policies once you are on them. This site has no control over that.</p>
+  <p>Some links take you to other services, such as Google Maps, Google reviews and Facebook${live ? ", and sending an enquiry takes you to Formspree, which may show a Google reCAPTCHA check" : ""}. Those websites set their own cookies under their own policies once you are on them. This site has no control over that.</p>
   <h2>If this changes</h2>
   <p>If analytics, an embedded map, a booking tool or anything else that uses cookies is added later, this page will be updated first and, where the law requires it, you will be asked for consent before any non-essential cookie is set.</p>
-  <h2>Still to be confirmed</h2>
+  ${demo ? `<h2>Still to be confirmed</h2>
   <ul>
     <li>Who to contact with questions about this policy: ${F(biz.contact.email)}</li>
     <li>Cookies set by the hosting provider, if any: <span class="pending">[To be checked once the live host is chosen]</span></li>
-  </ul>
+  </ul>` : `<h2>Questions</h2>
+  <p>If you have any questions about this policy, email ${F(biz.contact.email)}.</p>`}
   <p>See also the <a href="/privacy/">privacy policy</a>.</p>
   <div class="btn-row" style="margin-bottom:var(--section)"><a class="btn btn--ghost" href="/">Return to the home page</a></div>
 </div>`,
@@ -911,7 +934,7 @@ if (useVideo) fs.copyFileSync(heroVideoFile, path.join(dist, 'media', heroCfg.vi
 // Videos are published straight from the supplied originals (no second copy in the repo).
 for (const v of assets.videos || []) if (allHtml.includes(`/media/${v.file}`)) fs.copyFileSync(path.join(root, v.original), path.join(dist, 'media', v.file));
 // Design prototypes (layout options for review) are copied as-is when the folder exists.
-if (fs.existsSync(path.join(root, 'prototypes'))) copyDir(path.join(root, 'prototypes'), path.join(dist, 'prototypes'));
+if (demo && fs.existsSync(path.join(root, 'prototypes'))) copyDir(path.join(root, 'prototypes'), path.join(dist, 'prototypes'));
 fs.mkdirSync(path.join(dist, 'downloads'), { recursive: true });
 fs.copyFileSync(pdfSrc, path.join(dist, 'downloads/amica-cafe-menu.pdf'));
 
@@ -951,6 +974,62 @@ Sitemap: ${site.url}/sitemap.xml
 `;
 write('sitemap.xml', sitemap);
 write('robots.txt', robots);
+
+/* ---------- .htaccess (live build only) ----------
+   For Apache/LiteSpeed hosts such as Hostinger: one canonical https address taken from
+   site.url, the custom 404 page, no folder listings, the deploy's .git folder hidden,
+   sensible caching and a few safe security headers. */
+if (!demo) {
+  if (base) { console.error('A live build is served from the domain root: do not pass --base.'); process.exit(1); }
+  const host = new URL(site.url).host;
+  const hostRe = host.replace(/\./g, '\\.');
+  const htaccess = `# Generated by scripts/build.mjs for the live site. Edit it there, not here.
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+# Hostinger's Git deployment keeps a .git folder in public_html: never serve it.
+RedirectMatch 404 /\\.git
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # One address for everyone: https://${host}
+  RewriteCond %{HTTPS} off [OR]
+  RewriteCond %{HTTP_HOST} !^${hostRe}$ [NC]
+  RewriteRule ^ https://${host}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+AddType video/mp4 .mp4
+AddType font/woff2 .woff2
+AddType image/webp .webp
+AddType image/avif .avif
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 hour"
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType text/css "access plus 1 day"
+  ExpiresByType text/javascript "access plus 1 day"
+  ExpiresByType application/javascript "access plus 1 day"
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/avif "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType video/mp4 "access plus 30 days"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType application/pdf "access plus 1 day"
+</IfModule>
+`;
+  write('.htaccess', htaccess);
+}
 
 console.log(`Built ${config.mode} site → dist/  (form: ${config.formDelivery})`);
 console.log(`  ${check.total - check.pending.length} confirmed · ${check.pending.length} pending content fields`);
