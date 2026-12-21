@@ -1,0 +1,5 @@
+# Amica Café
+User-agent: *
+Disallow:
+
+Sitemap: https://www.amicacafe.co.uk/sitemap.xml
