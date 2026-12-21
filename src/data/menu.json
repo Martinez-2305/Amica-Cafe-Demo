@@ -468,12 +468,14 @@
             {
               "id": "latte",
               "name": "Latte",
-              "price": 3
+              "price": 3.5,
+              "sourceNote": "Price updated by the client, 21 Dec 2026."
             },
             {
               "id": "cappuccino",
               "name": "Cappuccino",
-              "price": 2.8
+              "price": 3.3,
+              "sourceNote": "Price updated by the client, 21 Dec 2026."
             },
             {
               "id": "americano",
@@ -560,6 +562,23 @@
               "name": "Green smoothie",
               "description": "Banana, kiwi, spinach, mango",
               "price": 4.9
+            }
+          ]
+        },
+        {
+          "id": "juices",
+          "title": "Juices",
+          "source": "Client update, 21 Dec 2026",
+          "items": [
+            {
+              "id": "orange-juice",
+              "name": "Orange juice",
+              "price": 2
+            },
+            {
+              "id": "apple-juice",
+              "name": "Apple juice",
+              "price": 2
             }
           ]
         }

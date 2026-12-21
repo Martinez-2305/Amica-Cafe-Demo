@@ -19,16 +19,9 @@ Only questions that are still open are listed; everything already answered is on
 
 | Field key | Question | Expected format | Your answer |
 | --- | --- | --- | --- |
-| `menu.softDrinks` | Do you sell juices or soft drinks (one photo shows orange juice)? If so, which, and at what price? | List | |
 | `menu.otherNotes` | Anything else that should appear with the menu? | Text | |
 
 ## 5. Private hire and groups
-
-### Photographs
-
-| Field key | Question | Expected format | Your answer |
-| --- | --- | --- | --- |
-| `photos.eventAssets` | Which venue/event images are available for use? | Asset IDs | |
 
 ## 6. Photographs
 
