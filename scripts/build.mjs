@@ -1,6 +1,7 @@
 // Static site generator: reads src/data/*.json and writes plain HTML/CSS/JS to dist/.
 // Zero runtime dependencies. Usage: node scripts/build.mjs [--mode=demo|live]
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadContent, resolveConfig, validateContent } from '../src/lib/content.mjs';
@@ -81,8 +82,7 @@ ${demo ? '<meta name="robots" content="noindex, nofollow">' : (here.endsWith('/'
 <meta name="theme-color" content="#f6efe6">
 <link rel="preload" href="/fonts/source-sans-3-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/bree-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/tokens.css">
-<link rel="stylesheet" href="/css/global.css">
+<style>/*INLINE_CSS*/</style>
 <link rel="icon" href="/img/favicon.png" type="image/png">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -92,7 +92,7 @@ ${ICONS}
 ${demo ? '<div class="demo-notice" role="note"><p>Website preview. Some details are awaiting confirmation.</p></div>' : ''}
 <header class="site-header">
   <div class="container site-header__inner">
-    <a class="site-logo" href="/"${current('/', here)}><img src="/img/logo-light.png" width="480" height="386" alt="${esc(name)} – home"></a>
+    <a class="site-logo" href="/"${current('/', here)}><img src="/img/logo-light-160.png" srcset="/img/logo-light-160.png 160w, /img/logo-light-320.png 320w" sizes="(min-width: 56em) 120px, 90px" width="320" height="258" alt="${esc(name)} – home" fetchpriority="high"></a>
     ${directionsOk ? `<a class="site-header__cta" href="${esc(biz.location.directionsUrl.value)}" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Get Directions</a>` : ''}
     <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle__bars" aria-hidden="true"></span><span class="nav-toggle__label">Menu</span></button>
     <nav class="site-nav" id="site-nav" aria-label="Main">
@@ -111,7 +111,7 @@ ${body}
   <div class="container">
     <div class="site-footer__grid">
       <div>
-        <img class="site-footer__logo" src="/img/logo-light.png" width="480" height="386" alt="${esc(name)}">
+        <img class="site-footer__logo" src="/img/logo-light-160.png" srcset="/img/logo-light-160.png 160w, /img/logo-light-320.png 320w" sizes="144px" width="320" height="258" alt="${esc(name)}" loading="lazy" decoding="async">
         <p>${F(biz.policies.walkIns)}</p>
       </div>
       <div>
@@ -247,8 +247,8 @@ const heroSection = `<section class="hero-b">
     <div class="hero-b__row">
       <p class="hero-b__left">Breakfast, lunch &amp; <em>fresh crepes</em> all day<small>${F(biz.policies.walkIns)}</small></p>
       <div class="hero-b__plate"><picture>
-        <source type="image/webp" srcset="${plate.widths.map((w) => `/img/crepe-berries-${w}.webp ${w}w`).join(', ')}" sizes="(min-width: 56em) 26rem, 18rem">
-        <img src="/img/crepe-berries-800.jpg" srcset="${plate.widths.map((w) => `/img/crepe-berries-${w}.jpg ${w}w`).join(', ')}" sizes="(min-width: 56em) 26rem, 18rem" width="${plate.width}" height="${plate.height}" alt="${esc(plate.alt)}">
+        <source type="image/webp" srcset="${plate.widths.map((w) => `/img/crepe-berries-${w}.webp ${w}w`).join(', ')}" sizes="(min-width: 86.75rem) 26rem, (min-width: 53.375rem) 30vw, 16rem">
+        <img src="/img/crepe-berries-800.jpg" srcset="${plate.widths.map((w) => `/img/crepe-berries-${w}.jpg ${w}w`).join(', ')}" sizes="(min-width: 86.75rem) 26rem, (min-width: 53.375rem) 30vw, 16rem" width="${plate.width}" height="${plate.height}" alt="${esc(plate.alt)}">
       </picture></div>
       <div class="hero-b__right">${showReviews && heroQuote ? `
         <p class="hero-b__rating"><strong>${biz.google.rating}</strong>${stars(5)}<small>(${biz.google.reviewCount} Google reviews)</small></p>
@@ -902,10 +902,27 @@ if (base && !base.startsWith('/')) { console.error('Base path must start with "/
 const withBase = (html) => !base ? html : html
   .replace(/((?:href|src|poster)=")\/(?!\/)/g, `$1${base}/`)
   .replace(/srcset="([^"]+)"/g, (m, list) => `srcset="${list.split(', ').map((p) => (p.startsWith('/') ? base + p : p)).join(', ')}"`);
+// The stylesheets are small (about 10 KB compressed), so every page carries them inline:
+// the first paint never waits for a separate CSS download. Comments and spacing are trimmed.
+const inlineCss = ['tokens.css', 'global.css']
+  .map((f) => fs.readFileSync(path.join(root, 'src/styles', f), 'utf8'))
+  .join('\n')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\s+/g, ' ')
+  .replace(/\s*([{};,])\s*/g, '$1')
+  .replace(/;}/g, '}')
+  .replace(/url\((["']?)\/(?!\/)/g, `url($1${base}/`)
+  .trim();
+// Scripts get a content fingerprint (?v=…), so browsers can keep them for a year and still
+// fetch a new copy the moment a file changes.
+const jsVersion = Object.fromEntries(fs.readdirSync(path.join(root, 'src/js')).map((f) => [f,
+  crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'src/js', f))).digest('hex').slice(0, 10)]));
+const versioned = (html) => html.replace(/src="\/js\/([\w.-]+\.js)"/g, (m, f) => (jsVersion[f] ? `src="/js/${f}?v=${jsVersion[f]}"` : m));
 const write = (rel, html) => {
   const file = path.join(dist, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, rel.endsWith('.html') ? withBase(html) : html);
+  if (rel.endsWith('.html')) html = withBase(versioned(html)).replace('/*INLINE_CSS*/', () => inlineCss);
+  fs.writeFileSync(file, html);
 };
 write('index.html', home);
 write('menu/index.html', menuPage);
@@ -925,6 +942,13 @@ if (base) for (const f of fs.readdirSync(path.join(dist, 'css'))) {
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/url\((["']?)\/(?!\/)/g, `url($1${base}/`));
 }
 copyDir(path.join(root, 'src/js'), path.join(dist, 'js'));
+// Module imports carry the same fingerprint as script tags.
+for (const f of fs.readdirSync(path.join(dist, 'js'))) {
+  const file = path.join(dist, 'js', f);
+  const code = fs.readFileSync(file, 'utf8');
+  const out = code.replace(/from '\.\/([\w.-]+\.js)'/g, (m, dep) => (jsVersion[dep] ? `from './${dep}?v=${jsVersion[dep]}'` : m));
+  if (out !== code) fs.writeFileSync(file, out);
+}
 copyDir(path.join(root, 'src/fonts'), path.join(dist, 'fonts'));
 // Only image derivatives that pages actually reference are published (never the raw /images folder).
 const allHtml = [home, menuPage, hirePage, visitPage, privacyPage, cookiesPage, notFound].join('');
@@ -1015,9 +1039,9 @@ AddType image/avif .avif
   ExpiresActive On
   ExpiresDefault "access plus 1 hour"
   ExpiresByType text/html "access plus 0 seconds"
-  ExpiresByType text/css "access plus 1 day"
-  ExpiresByType text/javascript "access plus 1 day"
-  ExpiresByType application/javascript "access plus 1 day"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
   ExpiresByType image/webp "access plus 30 days"
   ExpiresByType image/avif "access plus 30 days"
   ExpiresByType image/jpeg "access plus 30 days"

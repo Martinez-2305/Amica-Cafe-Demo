@@ -3,13 +3,20 @@
 (function () {
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* --- Reviews: clamp long text behind a "Read more" toggle --- */
+  /* --- Reviews: clamp long text behind a "Read more" toggle.
+         Clamp every card first, then measure them all, so the page is laid out once. --- */
+  var reviews = [];
   document.querySelectorAll('[data-review]').forEach(function (card) {
     var text = card.querySelector('.rcard__text');
     var button = card.querySelector('.rcard__more');
     if (!text || !button) return;
     text.classList.add('is-clamped');
-    if (text.scrollHeight <= text.clientHeight + 2) { text.classList.remove('is-clamped'); return; }
+    reviews.push({ text: text, button: button });
+  });
+  reviews.forEach(function (r) { r.fits = r.text.scrollHeight <= r.text.clientHeight + 2; });
+  reviews.forEach(function (r) {
+    var text = r.text, button = r.button;
+    if (r.fits) { text.classList.remove('is-clamped'); return; }
     button.hidden = false;
     button.addEventListener('click', function () {
       var open = button.getAttribute('aria-expanded') === 'true';
@@ -82,8 +89,10 @@
   function check() {
     queued = false;
     var line = window.innerHeight * 0.9;
-    pending = pending.filter(function (el) {
-      if (el.getBoundingClientRect().top > line) return true;
+    // Measure everything first, then change classes, so each check costs one layout.
+    var tops = pending.map(function (el) { return el.getBoundingClientRect().top; });
+    pending = pending.filter(function (el, i) {
+      if (tops[i] > line) return true;
       el.classList.add('is-visible');
       return false;
     });
@@ -94,18 +103,28 @@
   }
   function request() { if (!queued) { queued = true; window.requestAnimationFrame(check); } }
 
+  // Pick the elements and read their positions first; only then mark them, so setting up
+  // the reveals costs a single layout however many elements there are.
+  var picked = [];
+  var seen = [];
+  var fold = window.innerHeight * 0.92;
   groups.forEach(function (group) {
     document.querySelectorAll(group[0]).forEach(function (el) {
-      if (el.classList.contains('reveal') || el.closest('.hero-b')) return;
-      if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return; // already on screen: leave alone
-      if (group[2] && el.parentElement) {
-        var index = Array.prototype.indexOf.call(el.parentElement.children, el);
-        el.style.transitionDelay = Math.min(index, 5) * 110 + 'ms';
-      }
-      el.setAttribute('data-anim', group[1]);
-      el.classList.add('reveal');
-      pending.push(el);
+      if (seen.indexOf(el) !== -1 || el.closest('.hero-b')) return;
+      seen.push(el);
+      picked.push({ el: el, group: group, top: el.getBoundingClientRect().top });
     });
+  });
+  picked.forEach(function (p) {
+    var el = p.el;
+    if (p.top < fold) return; // already on screen: leave alone
+    if (p.group[2] && el.parentElement) {
+      var index = Array.prototype.indexOf.call(el.parentElement.children, el);
+      el.style.transitionDelay = Math.min(index, 5) * 110 + 'ms';
+    }
+    el.setAttribute('data-anim', p.group[1]);
+    el.classList.add('reveal');
+    pending.push(el);
   });
   window.addEventListener('scroll', request, { passive: true });
   window.addEventListener('resize', request);

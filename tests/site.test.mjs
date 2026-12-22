@@ -101,7 +101,11 @@ test('built site: all routes exist, are noindex (demo) or canonical (live), and 
       assert.ok(url.startsWith(base + '/'), `${p} → ${url} is missing the base path "${base}"`);
       return url.slice(base.length);
     };
-    for (const [, raw] of html.matchAll(/(?:href|src)="(\/[^"#]*)(?:#[^"]*)?"/g)) {
+    // Styles are inline: no page waits on a separate stylesheet download.
+    assert.match(html, /<style>[^<]*@font-face/, `${p} carries its CSS inline`);
+    assert.doesNotMatch(html, /rel="stylesheet"/, `${p} links no external stylesheet`);
+    // Scripts carry a ?v= fingerprint: the file on disk is the path without it.
+    for (const [, raw] of html.matchAll(/(?:href|src)="(\/[^"#?]*)(?:\?[^"#]*)?(?:#[^"]*)?"/g)) {
       const url = local(raw);
       const target = path.join(dist, url.endsWith('/') ? url + 'index.html' : url);
       assert.ok(fs.existsSync(target), `${p} → ${raw} exists`);
@@ -151,7 +155,7 @@ test('live build: .htaccess forces https://www, serves the 404 page and hides .g
   ]) assert.ok(ht.includes(line), `.htaccess has: ${line}`);
   assert.ok(!fs.existsSync(path.join(dist, 'prototypes')), 'design prototypes are not published');
   for (const p of ['index.html', 'menu/index.html', 'private-hire/index.html', 'visit/index.html', 'privacy/index.html', 'cookies/index.html', '404.html']) {
-    const text = fs.readFileSync(path.join(dist, p), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
+    const text = fs.readFileSync(path.join(dist, p), 'utf8').replace(/<script[\s\S]*?<\/script>|<style>[\s\S]*?<\/style>/g, '');
     assert.doesNotMatch(text, /class="pending"|to be (agreed|confirmed|checked)|\bpreview\b|draft-flag|demo-notice/i, `${p} has no placeholder or preview wording`);
   }
   assert.match(fs.readFileSync(path.join(dist, 'private-hire/index.html'), 'utf8'), /action="https:\/\/formspree\.io\/f\/[A-Za-z0-9]+"/);

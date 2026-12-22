@@ -49,6 +49,20 @@ async function extractLogo(ink, name) {
 }
 await extractLogo([43, 36, 32], 'logo-dark.png');
 await extractLogo([246, 239, 230], 'logo-light.png');
+await logoSizes();
+
+// Small copies of the light logo for the page header and footer, which show it at most
+// about 145px wide, at 1x and 2x. A reduced-colour PNG is far smaller than WebP or AVIF
+// for this two-colour artwork (about 3 KB and 7 KB, against 51 KB for the full logo).
+async function logoSizes() {
+  const src = path.join(outDir, 'logo-light.png');
+  for (const w of [160, 320]) {
+    await sharp(src).resize({ width: w })
+      .png({ compressionLevel: 9, palette: true, quality: 80, effort: 10 })
+      .toFile(path.join(outDir, `logo-light-${w}.png`));
+  }
+  console.log('✓ logo-light-160.png, logo-light-320.png');
+}
 
 // Favicon: logo on the paper colour, square.
 await sharp(path.join(outDir, 'logo-dark.png'))
