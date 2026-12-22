@@ -8,6 +8,7 @@
   function setOpen(open) {
     toggle.setAttribute('aria-expanded', String(open));
     nav.hidden = mq.matches ? !open : false;
+    nav.classList.toggle('is-open', open);
   }
   function sync() { setOpen(false); }
 

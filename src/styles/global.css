@@ -506,7 +506,9 @@ main, .site-footer { overflow-x: clip; }
   .js .nav-toggle { display: inline-flex; }
   .site-nav { justify-self: stretch; margin-top: var(--s2); }
   .js .site-nav { background: #241d19; border-radius: 20px; padding: var(--s3) var(--s5); }
-  .js .site-nav[hidden] { display: none; }
+  /* With JavaScript the panel starts closed from the very first paint, not only once
+     navigation.js has run (that late collapse moved the whole page up). */
+  .js .site-nav[hidden], .js .site-nav:not(.is-open) { display: none; }
   .site-nav ul { flex-direction: column; align-items: stretch; gap: 0; }
   .site-nav a { display: flex; min-height: 3rem; }
   .site-nav a[aria-current="page"]::after { left: auto; right: 0; bottom: auto; top: calc(50% - 2.5px); margin: 0; }
