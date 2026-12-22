@@ -388,7 +388,7 @@ a:hover { color: var(--brown-deep); text-decoration-thickness: 2px; }
    .reveal / data-anim are added by site.js, and only to elements below the first screen.
    Everything is switched off for visitors who prefer reduced motion. */
 main, .site-footer { overflow-x: clip; }
-.reveal { transition: opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); will-change: opacity, transform; }
+.reveal { transition: opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .reveal[data-anim="up"] { transform: translateY(40px); }
 .reveal[data-anim="left"] { transform: translateX(-48px); }
 .reveal[data-anim="right"] { transform: translateX(48px); }
@@ -405,8 +405,9 @@ main, .site-footer { overflow-x: clip; }
 .food-grid .reveal:not(.is-visible) img { transform: scale(1.15); }
 .food-grid a:hover img { transform: scale(1.04); }
 
-/* Hero entrance on page load */
-@media (prefers-reduced-motion: no-preference) {
+/* Hero entrance on page load: tablets and desktops only. On phones the opening screen
+   shows at once, so the first thing a visitor sees is never waiting on an animation. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 48em) {
   .hero-b__panel > * { animation: hero-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .hero-b__panel > :nth-child(1) { animation-delay: 0.15s; }
   .hero-b__panel > :nth-child(2) { animation-delay: 0.3s; }
@@ -442,7 +443,7 @@ main, .site-footer { overflow-x: clip; }
 @media (min-width: 56em) {
   .hero-split__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s8); }
 }
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (min-width: 48em) {
   .hero-split__text > * { animation: hero-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .hero-split__text > :nth-child(2) { animation-delay: 0.12s; }
   .hero-split__text > :nth-child(3) { animation-delay: 0.24s; }

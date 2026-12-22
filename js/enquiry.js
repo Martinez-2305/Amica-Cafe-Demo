@@ -2,7 +2,7 @@
 // data-delivery="preview":   validates, then shows a local preview; nothing is sent anywhere.
 // data-delivery="formspree": validates, then lets the browser submit the form normally to Formspree,
 //                            which shows its own CAPTCHA check (if enabled) and thank-you page.
-import { validateEnquiry, submitEnquiry, GATHERING_TYPES } from './enquiry-validate.js';
+import { validateEnquiry, submitEnquiry, GATHERING_TYPES } from './enquiry-validate.js?v=54534d2b0b';
 
 const form = document.getElementById('enquiry-form');
 const summary = document.getElementById('enquiry-errors');
